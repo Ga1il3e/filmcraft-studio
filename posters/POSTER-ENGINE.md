@@ -37,6 +37,29 @@ Posters are made **two days ahead** so admins can approve them in FilmCraft Stud
 - Captions: Facebook (hook line, 3–5 lines with emoji bullets, address, phones, hours, disclaimer), Instagram (shorter), TikTok (≤ 150 characters), hashtags (4–7, the clinic's fixed tags from `themes.json`).
 - `checks`: anything an admin must confirm (a test the clinic may not offer, a lunar date, a claim to OK with the doctor).
 
+## 2b. Art direction (Claude directs, Google AI Studio draws)
+
+Every poster has a hero image. Write an `art_prompt` for it in English (one scene, Nepali people and places where people appear,
+no text, no logos, no medicine packs, no before/after, nothing identifying a real clinic) and combine it with the clinic's
+`art_style` from `themes.json`. Then queue it:
+
+```sql
+insert into asset_jobs(client_id, kind, purpose, prompt, style, aspect, model, poster_id)
+values ('<client>', 'image', 'poster_hero', '<art_prompt>', '<art_style>', '16:9', (select value->>'image_model' from settings where key='posters'), <poster id or null>)
+returning id;
+```
+The AI worker on the clinic PC (`_tools/ai_worker.py`, runs in a loop) generates it with the Gemini image model ("Nano Banana"),
+saves it to `<Client>/Assets/<job id>.png` in the Drive library, and sets `status = 'done'`; the Apps Script fills `result_drive_file_id`.
+
+- Wait up to 6 minutes (poll `asset_jobs` every 30 s). When `result_drive_file_id` is set, download it with the Google Drive
+  `download_file_content` tool, save it in `work/art/`, and pass its path as `art` in the brief. Record `hero_job_id` on the poster.
+- If it is not ready (PC off, quota, failure): render with the code-drawn scene anyway, keep `hero_job_id`, and note
+  "art pending" in the summary. The next run first looks for posters with `hero_job_id` done but `render_version = 1`
+  and re-renders them with the art (`render_version = 2`, same Drive file names, re-upload replacing the files).
+- Admins can also press "Regenerate art" in the app (new job with an edited prompt); treat it the same way.
+- For `video_still` / `video_clip` / `voice_over` purposes the same queue serves the video skills (Veo and Gemini TTS); the
+  worker handles kinds image, video and voice.
+
 ## 3. Render, check, upload, record
 
 ```bash
@@ -56,7 +79,7 @@ cd ~/filmcraft-studio && npm install --silent && python3 posters/render.py work/
 
 ## Files
 
-- `themes.json` — colours, fonts, logo, phones, address, hours, disclaimer, rules per clinic
-- `render.py` — brief JSON → PNGs (Chrome via Playwright; Mukta / Noto Sans Devanagari + Poppins from `fonts/`)
+- `themes.json` — colours, fonts, logo, motif, `art_style` (AI art direction), phones, address, hours, disclaimer, rules per clinic
+- `render.py` — brief JSON → PNGs. Hero band = `art` image when given, else a code-drawn brand scene; grain, depth, per-type layouts. (Chrome via Playwright; Mukta / Noto Sans Devanagari + Poppins from `fonts/`.) `render_v1.py` is the first flat version.
 - `brand/<Client>/logo.*` — logos from the video templates
 - `examples/` — sample briefs (1 Dec 2026: World AIDS Day, fatty-liver myths, winter showers, winter care for elders)

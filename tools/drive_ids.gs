@@ -50,10 +50,15 @@ function syncDriveIds() {
     if (!p.story_drive_file_id && p.story_file_name) { var s = fileAt_(root, p.client_id + '/Posters/' + p.story_file_name); if (s) patch.story_drive_file_id = s.getId(); }
     if (Object.keys(patch).length) { api_(c, 'patch', '/rest/v1/posters?id=eq.' + p.id, patch); linked++; }
   });
+  var jobs = api_(c, 'get', '/rest/v1/asset_jobs?select=id,result_drive_path&status=in.(done,approved)&result_drive_file_id=is.null&result_drive_path=not.is.null&limit=200') || [];
+  jobs.forEach(function (j) {
+    var f = fileAt_(root, j.result_drive_path);
+    if (f) { api_(c, 'patch', '/rest/v1/asset_jobs?id=eq.' + j.id, { result_drive_file_id: f.getId() }); linked++; }
+  });
   Logger.log('linked ' + linked + ' files');
 }
 function installTrigger() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncDriveIds') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('syncDriveIds').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('syncDriveIds').timeBased().everyMinutes(5).create();
   syncDriveIds();
 }
