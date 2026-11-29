@@ -26,6 +26,23 @@ const parseTc = t => { if (!t) return null; const m = String(t).trim().match(/^(
 let toastSet = null;
 function toast(msg, err) { toastSet && toastSet({ msg, err }); setTimeout(() => toastSet && toastSet(null), err ? 6000 : 2500); }
 async function q(p) { const { data, error } = await p; if (error) { toast(error.message, true); throw error; } return data; }
+const CLIENT_TINT = { 'APL': ['#3d3a8c', '#e9282a'], 'Gandaki-Health-Care': ['#0f6e6e', '#5fd0b8'], 'Kesar-Medispa': ['#5b2a86', '#d9a441'], 'Pokhara-Gastro': ['#16407a', '#4aa3df'] };
+const CLIENT_SHORT = { 'APL': 'APL', 'Gandaki-Health-Care': 'GHC', 'Kesar-Medispa': 'KM', 'Pokhara-Gastro': 'PG' };
+/* video id -> Drive file id of its cover (or master frame when there is no cover) */
+async function thumbMap(videoIds) {
+  if (!videoIds.length) return {};
+  const rows = await q(sb.from('deliverables').select('video_id,kind,drive_file_id').in('video_id', videoIds).eq('is_current', true).in('kind', ['cover', 'master', 'poster']).not('drive_file_id', 'is', null));
+  const rank = { cover: 0, poster: 1, master: 2 }, m = {};
+  rows.forEach(r => { if (!m[r.video_id] || rank[r.kind] < rank[m[r.video_id].kind]) m[r.video_id] = r; });
+  return Object.fromEntries(Object.entries(m).map(([k, r]) => [k, r.drive_file_id]));
+}
+function Thumb({ id, client, size }) {
+  const [bad, setBad] = useState(false);
+  const [a, b] = CLIENT_TINT[client] || ['#2f7d32', '#8fd06a'];
+  const cls = 'thumb thumb-' + (size || 'm');
+  if (id && !bad) return html`<img class=${cls} loading="lazy" src=${'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400'} alt="" onError=${() => setBad(true)}/>`;
+  return html`<span class=${cls + ' ph'} style=${`background:linear-gradient(160deg,${a},${b})`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.5v9l7.5-4.5z" fill="currentColor"/></svg><small>${CLIENT_SHORT[client] || ''}</small></span>`;
+}
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast('Copy failed: select the text and copy it by hand', true); } }
 
 function useRoute() {
@@ -93,7 +110,7 @@ function Dashboard({ client, me }) {
       q(sb.from('change_requests').select('id,video_id,poster_id,videos(client_id),posters(client_id)').in('status', ['open', 'in_progress'])),
       q(sb.from('schedule').select('*,videos(title,client_id),posters(topic,client_id)').is('posted_at', null)),
       q(sb.from('posters').select('id,topic,headline,post_date,status,client_id').gte('post_date', iso(new Date())))]);
-    return { videos, holds, reqs, sched, posters };
+    return { videos, holds, reqs, sched, posters, th: await thumbMap(videos.map(v => v.id).concat(sched.map(s => s.video_id).filter(Boolean))) };
   }, [client]);
   const hello = html`<h2>Here's what your day looks like, ${firstName(me)}.</h2><p class="sub">Reviews, posts and next steps for ${client ? CLIENT_NAME[client] : 'all four clinics'} — all in one place.</p>`;
   if (!d) return html`${hello}<p class="empty">Loading…</p>`;
@@ -104,9 +121,9 @@ function Dashboard({ client, me }) {
   const reqs = d.reqs.filter(r => !client || (r.videos || r.posters || {}).client_id === client);
   const today = iso(new Date()), week = iso(new Date(Date.now() + 7 * 864e5));
   const soon = [
-    ...d.videos.filter(v => v.suggested_post_date >= today && v.suggested_post_date <= week).map(v => ({ date: v.suggested_post_date, t: v.title, href: '#/videos/' + v.id, k: CLIENT_NAME[v.client_id] })),
-    ...d.sched.filter(s => s.scheduled_for && s.scheduled_for.slice(0, 10) <= week && (!client || (s.videos || s.posters || {}).client_id === client)).map(s => ({ date: s.scheduled_for.slice(0, 10), t: (s.videos?.title || s.posters?.topic) + ' · ' + s.platform, href: s.video_id ? '#/videos/' + s.video_id : '#/posters', k: 'scheduled' })),
-    ...d.posters.filter(p => p.post_date <= week && (!client || p.client_id === client)).map(p => ({ date: p.post_date, t: 'Poster: ' + (p.headline || p.topic), href: '#/posters', k: CLIENT_NAME[p.client_id] }))
+    ...d.videos.filter(v => v.suggested_post_date >= today && v.suggested_post_date <= week).map(v => ({ date: v.suggested_post_date, t: v.title, href: '#/videos/' + v.id, k: CLIENT_NAME[v.client_id], vid: v.id, c: v.client_id })),
+    ...d.sched.filter(s => s.scheduled_for && s.scheduled_for.slice(0, 10) <= week && (!client || (s.videos || s.posters || {}).client_id === client)).map(s => ({ date: s.scheduled_for.slice(0, 10), t: (s.videos?.title || s.posters?.topic) + ' · ' + s.platform, href: s.video_id ? '#/videos/' + s.video_id : '#/posters', k: 'scheduled', vid: s.video_id, c: (s.videos || s.posters || {}).client_id })),
+    ...d.posters.filter(p => p.post_date <= week && (!client || p.client_id === client)).map(p => ({ date: p.post_date, t: 'Poster: ' + (p.headline || p.topic), href: '#/posters', k: CLIENT_NAME[p.client_id], c: p.client_id }))
   ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
   const postersToday = d.posters.filter(p => p.post_date === today && (!client || p.client_id === client));
   const dayName = s => s === today ? 'Today' : new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -121,7 +138,7 @@ function Dashboard({ client, me }) {
    <div class="card">
     <div class="row"><h3 class="sp" style="margin:0">Posting this week</h3><a href="#/calendar" style="font-size:18px">Open calendar</a></div>
     <p class="meta" style="font-size:17px;margin:6px 0 20px">Nothing goes out until its checks are clear.</p>
-    ${soon.length ? soon.map(s => html`<a class="list-row" href=${s.href}><b style="width:110px;flex:none;font-size:15px">${dayName(s.date)}</b><span class="sp">${s.t}</span><span class="meta">${s.k}</span></a>`)
+    ${soon.length ? soon.map(s => html`<a class="list-row" href=${s.href}><${Thumb} id=${s.vid && d.th[s.vid]} client=${s.c} size="s"/><b style="width:100px;flex:none;font-size:15px">${dayName(s.date)}</b><span class="sp">${s.t}</span><span class="meta">${s.k}</span></a>`)
       : html`<p class="empty">Nothing planned for the next 7 days. Set a post date on a video to see it here.</p>`}
     <div class="row" style="margin-top:18px;gap:8px">
      <span class="st st-in_review">${openHolds} open check${openHolds === 1 ? '' : 's'}</span>
@@ -140,12 +157,15 @@ function Dashboard({ client, me }) {
 }
 
 /* ------------------------------------------------ lists */
-function VideoCard({ v, holds }) {
-  return html`<a class="card vc" href=${'#/videos/' + v.id}>
-    <div class="row"><span class="meta">${CLIENT_NAME[v.client_id]}</span><span class="sp"></span><${St} s=${v.status}/></div>
-    <div class="t">${v.title}</div>
-    <div class="meta">${v.current_version || 'no version'} · ${fmtLen(v.length_s)} · post ${fmtDate(v.suggested_post_date)}</div>
-    ${holds > 0 && html`<div><span class="badge">${holds} open hold${holds > 1 ? 's' : ''}</span></div>`}
+function VideoCard({ v, holds, thumb }) {
+  return html`<a class="card vc vcard" href=${'#/videos/' + v.id}>
+    <${Thumb} id=${thumb} client=${v.client_id} size="l"/>
+    <div class="body">
+     <div class="row"><span class="meta">${CLIENT_NAME[v.client_id]}</span><span class="sp"></span><${St} s=${v.status}/></div>
+     <div class="t">${v.title}</div>
+     <div class="meta">${v.current_version || 'no version'} · ${fmtLen(v.length_s)} · post ${fmtDate(v.suggested_post_date)}</div>
+     ${holds > 0 && html`<div><span class="badge">${holds} open check${holds > 1 ? 's' : ''}</span></div>`}
+    </div>
   </a>`;
 }
 function Queue({ client }) {
@@ -154,15 +174,16 @@ function Queue({ client }) {
     if (client) v = v.eq('client_id', client);
     const [videos, holds] = await Promise.all([q(v), q(sb.from('holds').select('video_id').eq('cleared', false))]);
     const hc = {}; holds.forEach(h => hc[h.video_id] = (hc[h.video_id] || 0) + 1);
-    return { videos, hc };
+    return { videos, hc, th: await thumbMap(videos.map(v => v.id)) };
   }, [client]);
   if (!d) return html`<p class="empty">Loading…</p>`;
   return html`<h2>Review queue</h2><p class="sub">${d.videos.length} videos waiting for a decision.</p>
-   ${d.videos.length ? html`<div class="grid">${d.videos.map(v => html`<${VideoCard} v=${v} holds=${d.hc[v.id] || 0}/>`)}</div>` : html`<p class="empty">Nothing to review.</p>`}`;
+   ${d.videos.length ? html`<div class="grid">${d.videos.map(v => html`<${VideoCard} v=${v} holds=${d.hc[v.id] || 0} thumb=${d.th[v.id]}/>`)}</div>` : html`<p class="empty">Nothing to review.</p>`}`;
 }
 function Library({ client }) {
   const [term, setTerm] = useState(''); const [st, setSt] = useState(''); const [arch, setArch] = useState(false);
-  const [d] = useData(async () => { let v = sb.from('videos').select('*').order('concept_date', { ascending: false }); if (client) v = v.eq('client_id', client); return q(v); }, [client]);
+  const [d0] = useData(async () => { let v = sb.from('videos').select('*').order('concept_date', { ascending: false }); if (client) v = v.eq('client_id', client); const rows = await q(v); return { rows, th: await thumbMap(rows.map(x => x.id)) }; }, [client]);
+  const d = d0 && d0.rows;
   if (!d) return html`<p class="empty">Loading…</p>`;
   const rows = d.filter(v => (arch || v.status !== 'archived') && (!st || v.status === st) && (!term || (v.title + ' ' + v.folder).toLowerCase().includes(term.toLowerCase())));
   return html`<h2>Videos</h2><p class="sub">${rows.length} of ${d.length} videos.</p>
@@ -170,7 +191,7 @@ function Library({ client }) {
     <select style="max-width:200px" value=${st} onChange=${e => setSt(e.target.value)}><option value="">All statuses</option>${Object.entries(STATUS).slice(0, 9).map(([k, n]) => html`<option value=${k}>${n}</option>`)}</select>
     <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:18px" checked=${arch} onChange=${e => setArch(e.target.checked)}/> show archived</label></div>
    <div class="card" style="padding:0 8px"><table class="stack"><thead><tr><th>Video</th><th>Client</th><th>Status</th><th>Version</th><th>Length</th><th>Post</th></tr></thead><tbody>
-   ${rows.map(v => html`<tr class="click" onClick=${() => location.hash = '/videos/' + v.id}><td><b>${v.title}</b><div class="meta">${v.folder}</div></td><td>${CLIENT_NAME[v.client_id]}</td><td><${St} s=${v.status}/></td><td>${v.current_version || '—'}</td><td>${fmtLen(v.length_s)}</td><td>${fmtDate(v.suggested_post_date)}</td></tr>`)}
+   ${rows.map(v => html`<tr class="click" onClick=${() => location.hash = '/videos/' + v.id}><td><div class="tcell"><${Thumb} id=${d0.th[v.id]} client=${v.client_id} size="m"/><div><b>${v.title}</b><div class="meta">${v.folder}</div></div></div></td><td>${CLIENT_NAME[v.client_id]}</td><td><${St} s=${v.status}/></td><td>${v.current_version || '—'}</td><td>${fmtLen(v.length_s)}</td><td>${fmtDate(v.suggested_post_date)}</td></tr>`)}
    </tbody></table></div>`;
 }
 
