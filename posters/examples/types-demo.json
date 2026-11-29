@@ -1,0 +1,6 @@
+[
+ {"client":"Pokhara-Gastro","date":"2026-12-02","type":"research","slug":"research-demo","headline":"नयाँ अध्ययन: हिँड्ने बानीले [कलेजोको बोसो] घटाउँछ","sub":"२०२५ को मेटा-विश्लेषण: हप्तामा १५० मिनेट मध्यम हिँडाइ।","points":["खानापछि २० मिनेट हिँड्नुहोस्","हप्तामा ५ दिन, एकैपटक धेरै होइन","तौल नघटे पनि कलेजोलाई फाइदा"],"source":"Hepatology Communications, 2025","icon":"liver"},
+ {"client":"APL","date":"2026-12-02","type":"spotlight","slug":"spotlight-demo","headline":"हाम्रो सेवा: [HbA1c] जाँच","sub":"तीन महिनाको औसत सुगर, एउटै नमुनाबाट।","points":["खाली पेट बस्नु पर्दैन","नतिजा सोही दिन","रिपोर्ट WhatsApp मा","डाक्टरले भनेअनुसार ३ महिनामा दोहोर्याउनुहोस्"],"icon":"flask"},
+ {"client":"Kesar-Medispa","date":"2026-12-25","type":"greeting","slug":"greeting-demo","kicker":"Merry Christmas","headline":"[शुभकामना]! Merry Christmas","message":"यो उत्सवको मौसममा तपाईंको मुस्कान झन् उज्यालो होस्। केशर मेडिस्पा परिवारबाट हार्दिक शुभकामना।","icon":"spark"},
+ {"client":"Gandaki-Health-Care","date":"2026-12-02","type":"info","slug":"info-demo","headline":"[रक्तचाप] कसरी नाप्ने?","sub":"घरमै सही तरिकाले नाप्दा डाक्टरलाई सही जानकारी पुग्छ।","points":["५ मिनेट आराम गरेर बस्नुहोस्","हात मुटुको उचाइमा, खुट्टा नखप्ट्याई","चिया, चुरोटपछि ३० मिनेट पर्खनुहोस्","दुई पटक नापेर औसत लेख्नुहोस्"],"source":"WHO HEARTS technical package","icon":"heart"}
+]

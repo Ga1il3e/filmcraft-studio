@@ -1,5 +1,5 @@
 
-import { render } from 'preact';
+import { render, Component } from 'preact';
 import { useState, useEffect, useMemo, useCallback } from 'preact/hooks';
 import { html } from 'htm/preact';
 import { createClient } from '@supabase/supabase-js';
@@ -764,4 +764,10 @@ function App() {
     ${t && html`<div class=${'toast' + (t.err ? ' err' : '')} role="status">${t.msg}</div>`}
   </div>`;
 }
-render(html`<${App}/>`, document.getElementById('app'));
+class Boundary extends Component {
+  constructor() { super(); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err) { console.error(err); }
+  render() { return this.state.err ? html`<div class="center"><div class="card"><h2>Something went wrong on this page</h2><p class="meta">${String(this.state.err?.message || this.state.err)}</p><div class="row"><button class="btn pri" onClick=${() => { this.setState({ err: null }); location.hash = '/'; }}>Back to Today</button><button class="btn" onClick=${() => location.reload()}>Reload</button></div></div></div>` : this.props.children; }
+}
+render(html`<${Boundary}><${App}/><//>`, document.getElementById('app'));
