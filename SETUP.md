@@ -35,3 +35,14 @@ The app is one file: `E:\FilmCraft\Projects\_app\index.html`.
 ## 5. First sign-in
 Open the app → **Create account** with **susabhq@gmail.com** (already invited as admin) and a password.
 Then go to **Team** and invite the other admins (and clinic viewers) by email; they choose **Create account** with that email.
+
+## 6. AI worker (Claude directs, Google AI Studio draws)
+1. Get a key at https://aistudio.google.com → **Get API key**. Add a line `GEMINI_API_KEY=...` to `_tools\.secrets\sync.env`.
+2. Test it: `python E:\FilmCraft\Projects\_tools\ai_worker.py --test` makes one image next to the script.
+3. Keep it running: double-click `_tools\run_ai_worker.cmd` (it checks for queued jobs every minute), or make it start at logon:
+   `schtasks /Create /TN "FilmCraft AI worker" /TR "E:\FilmCraft\Projects\_tools\run_ai_worker.cmd" /SC ONLOGON /F`
+4. Generated images, clips and voices land in `G:\My Drive\FilmCraft-Library\<Client>\Assets\` and show up in the app under **AI studio**.
+   Re-paste `_tools\drive_ids.gs` into the Apps Script project once (it now links AI assets too) and run `installTrigger` again.
+
+## 7. Phone
+Open the app link in Chrome or Safari on the phone → **Add to Home Screen**. It installs like an app.

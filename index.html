@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FilmCraft Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#3b3aa8">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -461,7 +465,7 @@ function ScheduleDlg({ target, deliverables, posted, onDone, onClose, existing }
 function VideoDetail({ id, me }) {
   const admin = me.role === 'admin';
   const [d, reload] = useData(async () => {
-    const [v, dl, caps, holds, ev, vers, cm, cr, sc] = await Promise.all([
+    const [v, dl, caps, holds, ev, vers, cm, cr, sc, aj] = await Promise.all([
       q(sb.from('videos').select('*').eq('id', id).single()),
       q(sb.from('deliverables').select('*').eq('video_id', id).eq('is_current', true)),
       q(sb.from('captions').select('*').eq('video_id', id)),
@@ -470,10 +474,11 @@ function VideoDetail({ id, me }) {
       q(sb.from('versions').select('*').eq('video_id', id).order('delivered_on', { ascending: false })),
       q(sb.from('comments').select('*,members(email,display_name)').eq('video_id', id).order('created_at')),
       q(sb.from('change_requests').select('*,members(email,display_name)').eq('video_id', id).order('created_at', { ascending: false })),
-      q(sb.from('schedule').select('*').eq('video_id', id).order('created_at', { ascending: false }))]);
+      q(sb.from('schedule').select('*').eq('video_id', id).order('created_at', { ascending: false })),
+      q(sb.from('asset_jobs').select('*').eq('video_id', id).order('created_at', { ascending: false }))]);
     const order = { master: 0, cutdown: 1, cover: 2, poster: 3, thumbnail: 4, post_copy: 5, other: 6 };
     dl.sort((a, b) => order[a.kind] - order[b.kind] || (b.duration_s || 0) - (a.duration_s || 0));
-    return { v, dl, caps, holds, ev, vers, cm, cr, sc };
+    return { v, dl, caps, holds, ev, vers, cm, cr, sc, aj };
   }, [id]);
   const [sel, setSel] = useState(null); const [pf, setPf] = useState('facebook'); const [tab, setTab] = useState('comments');
   const [dlg, setDlg] = useState(null); const [comment, setComment] = useState(''); const [newHold, setNewHold] = useState('');
@@ -530,7 +535,10 @@ function VideoDetail({ id, me }) {
     </div>
     ${d.sc.length > 0 && html`<div class="card" style="margin-top:14px"><h3 style="margin-top:0">Posting</h3>${d.sc.map(s => html`<div class="row" style="padding:4px 0"><b style="width:90px">${s.platform}</b><span class="sp">${s.posted_at ? 'Posted ' + fmtDate(s.posted_at) : 'Scheduled ' + new Date(s.scheduled_for).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>${s.post_url && html`<a href=${s.post_url} target="_blank" rel="noopener">link</a>`}</div>`)}</div>`}
     <div class="card" style="margin-top:14px">
-     <div class="tabs">${[['comments', `Comments (${d.cm.length})`], ['requests', `Change requests (${d.cr.length})`], ['timeline', 'Timeline']].map(([k, n]) => html`<button class=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${n}</button>`)}</div>
+     <div class="tabs">${[['comments', `Comments (${d.cm.length})`], ['requests', `Change requests (${d.cr.length})`], ['assets', `AI assets (${d.aj.length})`], ['timeline', 'Timeline']].map(([k, n]) => html`<button class=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${n}</button>`)}</div>
+     ${tab === 'assets' && html`<div><p class="meta">Stills, clips and voice lines generated for this video through Google AI Studio. Claude writes the prompt from the concept; the PC worker makes the file; it lands in <span class="mono">${v.client_id}/Assets</span> in Drive.</p>
+        ${d.aj.map(j => html`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">${j.result_drive_file_id && j.kind === 'image' ? html`<img src=${dimg(j.result_drive_file_id, 300)} style="width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px" alt=""/>` : html`<${St} s=${j.status}/>`}<span class="sp" style="font-size:14px">${j.kind} · ${j.purpose} · ${j.prompt}</span>${j.result_drive_file_id && html`<a href=${'https://drive.google.com/file/d/' + j.result_drive_file_id + '/view'} target="_blank" rel="noopener">open</a>`}</div>`)}
+        ${admin && html`<p style="margin-top:10px"><button class="btn" onClick=${() => setDlg('asset')}>Queue an AI asset</button></p>`}</div>`}
      ${tab === 'comments' && html`<div>${d.cm.map(c => html`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="meta">${who(c.members)} · ${fmtDate(c.created_at)}</div><div style="white-space:pre-wrap">${c.body}</div></div>`)}
         <div class="row" style="margin-top:10px"><input class="sp" placeholder="Write a comment" value=${comment} onInput=${e => setComment(e.target.value)} onKeyDown=${e => e.key === 'Enter' && addComment()}/><button class="btn" onClick=${addComment}>Post</button></div></div>`}
      ${tab === 'requests' && html`<div>${d.cr.length ? d.cr.map(r => html`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><span class="meta">${who(r.members)} · ${fmtDate(r.created_at)}${r.timecode_s != null ? ' · at ' + fmtLen(r.timecode_s) : ''}</span><span class="sp"></span>
@@ -542,6 +550,7 @@ function VideoDetail({ id, me }) {
    </div>
   </div>
   ${dlg === 'req' && html`<${RequestChanges} target=${{ video_id: id }} me=${me} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); reload(); }}/>`}
+  ${dlg === 'asset' && html`<${NewJob} init=${{ kind: 'image', purpose: 'video_still', aspect: '9:16', client_id: v.client_id, video_id: id, prompt: '' }} me=${me} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); reload(); }}/>`}
   ${(dlg === 'sched' || dlg === 'posted') && html`<${ScheduleDlg} target=${{ video_id: id }} deliverables=${d.dl} existing=${d.sc} posted=${dlg === 'posted'} onClose=${() => setDlg(null)} onDone=${s => { setDlg(null); setStatus(s); }}/>`}`;
 }
 
@@ -633,11 +642,6 @@ function Jobs({ client, me }) {
   const rows = d.filter(j => !f || j.status === f);
   const counts = {}; d.forEach(j => counts[j.status] = (counts[j.status] || 0) + 1);
   async function set(j, status, extra = {}) { await q(sb.from('asset_jobs').update({ status, ...extra }).eq('id', j.id)); reload(); }
-  async function create() {
-    if (!nw.prompt?.trim()) return toast('Write a prompt', true);
-    const { error } = await sb.from('asset_jobs').insert({ client_id: nw.client_id || null, kind: nw.kind, purpose: nw.purpose, prompt: nw.prompt.trim(), aspect: nw.aspect, model: nw.kind === 'video' ? 'veo-3.1-fast-generate-preview' : nw.kind === 'voice' ? 'gemini-2.5-flash-preview-tts' : 'gemini-2.5-flash-image', requested_by: me.email });
-    if (error) return toast(error.message, true); toast('Job queued'); setNw(null); reload();
-  }
   const res = j => j.result_drive_file_id ? (j.kind === 'image' ? html`<img src=${dimg(j.result_drive_file_id, 400)} style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000" alt=""/>` : html`<a class="btn sm" href=${'https://drive.google.com/file/d/' + j.result_drive_file_id + '/view'} target="_blank" rel="noopener">Open result</a>`)
     : j.result_drive_path ? html`<span class="meta">Saved on the PC, linking to Drive…</span>` : html`<div class="player" style="width:120px;aspect-ratio:16/9;border-radius:10px;font-size:12px">${j.status === 'queued' ? 'Waiting for the PC worker' : j.status === 'running' ? 'Generating…' : '—'}</div>`;
   return html`<div class="row"><h2 class="sp">AI studio</h2>${admin && html`<button class="btn pri" onClick=${() => setNw({ kind: 'image', purpose: 'poster_hero', aspect: '16:9', client_id: client || 'APL', prompt: '' })}>New job</button>`}</div>
@@ -654,15 +658,26 @@ function Jobs({ client, me }) {
        ${['queued', 'running'].includes(j.status) && html`<button class="btn sm" onClick=${() => set(j, 'cancelled')}>Cancel</button>`}
        <button class="btn sm" onClick=${() => setNw({ kind: j.kind, purpose: j.purpose, aspect: j.aspect, client_id: j.client_id || 'APL', prompt: j.prompt })}>Duplicate</button></div>`}
      </div></div></div>`)}
-   ${nw && html`<${Modal} title="New AI job" onClose=${() => setNw(null)}>
-     <div class="row"><div class="sp"><label>Clinic</label><select value=${nw.client_id} onChange=${e => setNw({ ...nw, client_id: e.target.value })}>${CLIENTS.slice(1).map(([id, n]) => html`<option value=${id}>${n}</option>`)}</select></div>
-      <div class="sp"><label>Kind</label><select value=${nw.kind} onChange=${e => setNw({ ...nw, kind: e.target.value, aspect: e.target.value === 'video' ? '9:16' : nw.aspect })}><option value="image">Image (Nano Banana)</option><option value="video">Video clip (Veo)</option><option value="voice">Voice (Gemini TTS)</option></select></div></div>
-     <div class="row"><div class="sp"><label>Purpose</label><select value=${nw.purpose} onChange=${e => setNw({ ...nw, purpose: e.target.value })}>${['poster_hero', 'video_still', 'video_clip', 'voice_over', 'thumbnail', 'other'].map(x => html`<option value=${x}>${x.replace('_', ' ')}</option>`)}</select></div>
-      <div class="sp"><label>Aspect</label><select value=${nw.aspect} onChange=${e => setNw({ ...nw, aspect: e.target.value })}>${['16:9', '9:16', '1:1', '4:5', '3:4'].map(x => html`<option value=${x}>${x}</option>`)}</select></div></div>
-     <label>${nw.kind === 'voice' ? 'Text to speak (Nepali)' : 'Prompt (English works best; no text, logos or medicine packs)'}</label><textarea style="min-height:130px" value=${nw.prompt} onInput=${e => setNw({ ...nw, prompt: e.target.value })}></textarea>
-     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${() => setNw(null)}>Cancel</button><button class="btn pri" onClick=${create}>Queue</button></div><//>`}`;
+   ${nw && html`<${NewJob} init=${nw} me=${me} onClose=${() => setNw(null)} onDone=${() => { setNw(null); reload(); }}/>`}`;
 }
 
+function NewJob({ init, me, onClose, onDone }) {
+  const [nw, setNw] = useState(init);
+  async function create() {
+    if (!nw.prompt?.trim()) return toast('Write a prompt', true);
+    const { error } = await sb.from('asset_jobs').insert({ client_id: nw.client_id || null, kind: nw.kind, purpose: nw.purpose, prompt: nw.prompt.trim(), aspect: nw.aspect, video_id: nw.video_id || null, poster_id: nw.poster_id || null, params: nw.params || {},
+      model: nw.kind === 'video' ? 'veo-3.1-fast-generate-preview' : nw.kind === 'voice' ? 'gemini-2.5-flash-preview-tts' : 'gemini-2.5-flash-image', requested_by: me.email });
+    if (error) return toast(error.message, true); toast('Job queued for the PC worker'); onDone();
+  }
+  return html`<${Modal} title=${nw.video_id ? 'Queue an AI asset for this video' : 'New AI job'} onClose=${onClose}>
+     <div class="row"><div class="sp"><label>Clinic</label><select value=${nw.client_id} onChange=${e => setNw({ ...nw, client_id: e.target.value })}>${CLIENTS.slice(1).map(([id, n]) => html`<option value=${id}>${n}</option>`)}</select></div>
+      <div class="sp"><label>Kind</label><select value=${nw.kind} onChange=${e => setNw({ ...nw, kind: e.target.value, aspect: e.target.value === 'video' ? '9:16' : nw.aspect, purpose: e.target.value === 'video' ? 'video_clip' : e.target.value === 'voice' ? 'voice_over' : nw.purpose })}><option value="image">Image (Nano Banana)</option><option value="video">Video clip (Veo)</option><option value="voice">Voice (Gemini TTS)</option></select></div></div>
+     <div class="row"><div class="sp"><label>Purpose</label><select value=${nw.purpose} onChange=${e => setNw({ ...nw, purpose: e.target.value })}>${['poster_hero', 'video_still', 'video_clip', 'voice_over', 'thumbnail', 'other'].map(x => html`<option value=${x}>${x.replace('_', ' ')}</option>`)}</select></div>
+      <div class="sp"><label>Aspect</label><select value=${nw.aspect} onChange=${e => setNw({ ...nw, aspect: e.target.value })}>${['16:9', '9:16', '1:1', '4:5', '3:4'].map(x => html`<option value=${x}>${x}</option>`)}</select></div>
+      ${nw.kind === 'voice' && html`<div class="sp"><label>Voice</label><select value=${nw.params?.voice || 'Kore'} onChange=${e => setNw({ ...nw, params: { ...nw.params, voice: e.target.value } })}>${['Kore', 'Sulafat', 'Aoede', 'Charon', 'Puck', 'Zephyr'].map(x => html`<option value=${x}>${x}</option>`)}</select></div>`}</div>
+     <label>${nw.kind === 'voice' ? 'Text to speak (Nepali)' : 'Prompt (English works best; no text, logos or medicine packs; never a real doctor or the real clinic)'}</label><textarea style="min-height:130px" value=${nw.prompt} onInput=${e => setNw({ ...nw, prompt: e.target.value })}></textarea>
+     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" onClick=${create}>Queue</button></div><//>`;
+}
 /* ------------------------------------------------ activity + analytics */
 function Feed({ client, limit = 30 }) {
   const [d] = useData(async () => { let a = sb.from('activity').select('*').order('at', { ascending: false }).limit(limit); if (client) a = a.eq('client_id', client); return q(a); }, [client, limit]);
