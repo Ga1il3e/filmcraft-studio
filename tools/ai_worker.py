@@ -9,10 +9,15 @@ Gemini TTS for voice), saves the files into the Drive library and marks the job 
 
 Settings: the same sync.env as filmcraft_sync.py (E:\FilmCraft\Projects\_tools\.secrets\sync.env or ~\.filmcraft\sync.env):
   SUPABASE_URL, SUPABASE_SERVICE_KEY, FILMCRAFT_DRIVE   (already there)
-  GEMINI_API_KEY=...                                     (Google AI Studio -> Get API key)
+  GEMINI_API_KEY=...   Google AI Studio key. Optional: if it is not in sync.env the worker
+                       reuses the key Flow already keeps at ~\.flow-mcp\gemini-key, so the
+                       key only ever exists in one place on this PC.
 
 Files land in  <FILMCRAFT_DRIVE>\<Client>\Assets\<job-id>.<ext>  and Drive for desktop uploads them;
 the Apps Script (drive_ids.gs) then links the Drive file id so the app can show them.
+Until the Drive library is mounted the worker keeps generating and stages the files in
+E:\FilmCraft\Projects\_assets\<Client>\Assets\, marks the job done with staged_local in
+result_meta, and moves them into Drive by itself on the first pass after Drive appears.
 """
 import argparse, base64, json, os, sys, time, urllib.request, urllib.error
 from pathlib import Path
@@ -30,6 +35,19 @@ def load_env():
                     k, v = line.split("=", 1); env.setdefault(k.strip(), v.strip().strip('"'))
     for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "FILMCRAFT_DRIVE", "GEMINI_API_KEY"):
         if os.environ.get(k): env[k] = os.environ[k]
+    # Google AI Studio key: sync.env first, otherwise reuse the key the Flow MCP
+    # already keeps on this PC, so there is only ever one copy of it.
+    if not env.get("GEMINI_API_KEY"):
+        for f in [Path.home() / ".flow-mcp" / "gemini-key", Path.home() / ".gemini" / "gemini-key"]:
+            try:
+                if f.exists():
+                    v = f.read_text(encoding="utf-8").strip()
+                    if v:
+                        env["GEMINI_API_KEY"] = v
+                        env["_key_source"] = str(f)
+                        break
+            except OSError:
+                pass
     return env
 
 
@@ -108,6 +126,50 @@ def gen_voice(env, job):
 GEN = {"image": gen_image, "video": gen_video, "voice": gen_voice}
 
 
+def staging_dir():
+    """Where generated assets wait while the Drive library is not mounted."""
+    d = Path(__file__).resolve().parent.parent / "_assets"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def drive_root(env):
+    """The Drive library folder, or None when it is not mounted on this PC."""
+    p = Path(env.get("FILMCRAFT_DRIVE") or r"G:\My Drive\FilmCraft-Library")
+    try:
+        return p if p.exists() else None
+    except OSError:
+        return None  # drive letter present but not a mounted file system
+
+
+def promote_staged(db, drive):
+    """Move assets that were staged on this PC into the Drive library."""
+    stage = staging_dir(); moved = 0
+    for src in stage.rglob("*"):
+        if not src.is_file():
+            continue
+        rel = src.relative_to(stage)
+        dst = drive / rel
+        try:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if dst.exists(): src.unlink()
+            else: src.replace(dst)
+            moved += 1
+        except OSError as e:
+            print("could not move", rel, e); continue
+        jid = src.stem
+        try:
+            rows = db.get(f"asset_jobs?id=eq.{jid}&select=result_meta")
+            if rows:
+                meta = rows[0].get("result_meta") or {}
+                meta.pop("staged_local", None); meta.pop("local_path", None)
+                db.patch("asset_jobs", jid, {"result_meta": meta})
+        except Exception as e:
+            print("could not clear staged flag for", jid[:8], e)
+    if moved: print(f"moved {moved} staged asset(s) into the Drive library", flush=True)
+    return moved
+
+
 # ---------------------------------------------------------------- main loop
 def run_once(env, db, drive):
     jobs = db.get("asset_jobs?status=eq.queued&order=created_at.asc&limit=10")
@@ -124,11 +186,13 @@ def run_once(env, db, drive):
             data, ext, meta = GEN[kind](env, j)
             client = j.get("client_id") or "_shared"
             rel = f"{client}/Assets/{jid}.{ext}"
-            out = drive / client / "Assets" / f"{jid}.{ext}"
+            root, staged = (drive, False) if drive is not None else (staging_dir(), True)
+            out = root / client / "Assets" / f"{jid}.{ext}"
             out.parent.mkdir(parents=True, exist_ok=True); out.write_bytes(data)
-            db.patch("asset_jobs", jid, {"status": "done", "result_drive_path": rel, "result_meta": {**meta, "bytes": len(data)},
+            extra = {"staged_local": True, "local_path": str(out)} if staged else {}
+            db.patch("asset_jobs", jid, {"status": "done", "result_drive_path": rel, "result_meta": {**meta, "bytes": len(data), **extra},
                                          "finished_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "error": None})
-            print(f"ok → {rel} ({len(data)//1024} KB)"); done += 1
+            print(f"ok -> {out} ({len(data)//1024} KB)" + (" [staged on this PC]" if staged else "")); done += 1
         except Exception as e:
             msg = str(e)[:900]
             status = "queued" if (j.get("attempts") or 0) < 2 and ("429" in msg or "503" in msg) else "failed"
@@ -141,15 +205,36 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--loop", action="store_true"); ap.add_argument("--test", action="store_true")
     ap.add_argument("--every", type=int, default=60)
     a = ap.parse_args(); env = load_env()
-    if not env.get("GEMINI_API_KEY"): sys.exit("GEMINI_API_KEY missing in sync.env (Google AI Studio → Get API key)")
     if a.test:
+        if not env.get("GEMINI_API_KEY"): sys.exit("No Google AI Studio key found (sync.env or ~/.flow-mcp/gemini-key)")
         data, ext, meta = gen_image(env, {"prompt": "A calm, modern medical laboratory in Pokhara, Nepal, soft daylight, no people, no text", "aspect": "16:9"})
-        Path("ai_worker_test." + ext).write_bytes(data); print("ok:", meta, "→ ai_worker_test." + ext); return
-    db = DB(env); drive = Path(env.get("FILMCRAFT_DRIVE", r"G:\My Drive\FilmCraft-Library"))
-    if not drive.exists(): sys.exit(f"Drive folder not found: {drive} (is Google Drive for desktop running?)")
+        Path("ai_worker_test." + ext).write_bytes(data); print("ok:", meta, "-> ai_worker_test." + ext); return
+    # The key is the only hard requirement. Without the Drive library mounted the
+    # worker still generates and stages the files in Projects\_assets, then moves
+    # them into Drive by itself as soon as Drive appears.
+    said = set()
     while True:
-        try: run_once(env, db, drive)
-        except Exception as e: print("worker error:", e)
+        env = load_env()
+        if env.get("GEMINI_API_KEY"): break
+        msg = "No Google AI Studio key: add GEMINI_API_KEY to _tools/.secrets/sync.env, or let Flow save one at ~/.flow-mcp/gemini-key"
+        if msg not in said: print("waiting:", msg, flush=True); said.add(msg)
+        if not a.loop: sys.exit(1)
+        time.sleep(60)
+    drive = drive_root(env)
+    print("worker ready | key from:", env.get("_key_source", "sync.env"),
+          "| output:", drive or f"{staging_dir()} (Drive not mounted yet)", flush=True)
+    db = DB(env)
+    while True:
+        try:
+            env = load_env()
+            now = drive_root(env)
+            if now is not None and drive is None:
+                print("Drive library appeared:", now, flush=True)
+            drive = now
+            if drive is not None: promote_staged(db, drive)
+            run_once(env, db, drive)
+        except Exception as e:
+            print("worker error:", e)
         if not a.loop: break
         time.sleep(a.every)
 

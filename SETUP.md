@@ -1,48 +1,65 @@
-# FilmCraft Studio — setup (about 15 minutes, once)
+# FilmCraft Studio — setup
 
-What's already done: the database (Supabase project **filmcraft-admin**), the Drive library folder
-(**FilmCraft-Library** in susabhq@gmail.com's Drive), the sync script and the app.
+Already done: the database (Supabase **filmcraft-admin**), the Drive library folder (**FilmCraft-Library**
+in susabhq@gmail.com's Drive), the app (live at **https://ga1il3e.github.io/filmcraft-studio/**), the sync
+script and the AI worker, all 30 videos loaded, the secret key saved in `_tools\.secrets\sync.env`.
 
-## 1. Supabase: two settings (dashboard: https://supabase.com/dashboard/project/jwxrohqrbskfvfswzqpw)
-1. **Authentication → Sign In / Providers → Email**: turn **off** "Confirm email", then Save.
-   (Free-plan Supabase can only email members of your Supabase team, so the app uses passwords.)
-2. **Project Settings → API Keys → Secret keys**: copy the secret key (starts `sb_secret_`).
-   Never paste it into a chat, a doc or anything inside `E:\FilmCraft`.
+What is left for you is below. Steps 1 and 2 take about two minutes; step 5 (Drive) can wait.
 
-## 2. The sync on the PC
-1. Create the folder `C:\Users\<you>\.filmcraft\` and in it a file `sync.env` (copy `_tools\sync.env.example`),
-   and paste the secret key after `SUPABASE_SERVICE_KEY=`.
-2. Double-click `E:\FilmCraft\Projects\_tools\run_sync.cmd`. The first run loads all videos into the app
-   and copies the finished files into `G:\My Drive\FilmCraft-Library`. Check `_tools\sync.log`:
-   it should say `database: 30 videos synced` and a number of files copied.
-3. Make it run by itself every hour: open **Command Prompt** and paste
-   `schtasks /Create /TN "FilmCraft sync" /TR "E:\FilmCraft\Projects\_tools\run_sync.cmd" /SC HOURLY /F`
+## 1. First sign-in
+Open **https://ga1il3e.github.io/filmcraft-studio/** → **Create account** with **susabhq@gmail.com**
+(already invited as admin) and a password of your choice. Then **Team → Invite** for the other admins and
+clinic viewers; they choose **Create account** with the email you invited.
+On a phone: open the link in Chrome → **Add to Home Screen**. It installs like an app.
 
-## 3. Let the app play the videos (Google Apps Script, on susabhq@gmail.com)
-1. Open https://script.google.com → **New project**, name it "FilmCraft Drive IDs".
+## 2. Start the two background jobs
+Double-click **`E:\FilmCraft\Projects\_tools\install_tasks.cmd`**. It registers both Windows tasks and
+starts the worker:
+- **FilmCraft sync** — every hour: new videos, captions and checks into the app; finished files into Drive.
+- **FilmCraft AI worker** — at logon: picks up queued image / clip / voice jobs and generates them.
+
+To check: `_tools\tasks.status.txt` lists both, `_tools\sync.log` and `_tools\ai_worker.log` show what they did.
+(Doing it by hand: `schtasks /Create /TN "FilmCraft sync" /TR "E:\FilmCraft\Projects\_tools\run_sync.cmd" /SC HOURLY /F`
+and the same with `/TN "FilmCraft AI worker" /TR "...\run_ai_worker.cmd" /SC ONLOGON /F`.)
+
+## 3. Google AI Studio (the worker's generator)
+Nothing to do if Flow already has a key on this PC (`C:\Users\aagat\.flow-mcp\gemini-key`) — the worker
+reuses it, so the key exists in one place only.
+
+To use a different key: https://aistudio.google.com → **Get API key** → **Create API key** (pick the Google
+account that should own the usage; the free tier is enough for posters) → add the line
+`GEMINI_API_KEY=AIza...` to `_tools\.secrets\sync.env`. That file never leaves the PC.
+
+Check it works: double-click **`_tools\test_ai.cmd`**. It generates one image with the key and opens it.
+Models used (change them in the app under **Settings → AI models**):
+- images — `gemini-2.5-flash-image` ("Nano Banana"), for poster hero art and video stills;
+- video — `veo-3.1-fast-generate-preview`, for short clips;
+- voice — Gemini TTS, for Nepali narration.
+
+## 4. Where generated files go
+With Drive connected: `G:\My Drive\FilmCraft-Library\<Client>\Assets\` → Drive uploads them → the app shows
+them under **AI studio**. Until then the worker still generates everything and stages it in
+`E:\FilmCraft\Projects\_assets\<Client>\Assets\`; the app marks those jobs "Made, waiting on the PC for
+Drive", and the worker moves them into Drive by itself on the first pass after Drive appears. Nothing is lost
+and nothing needs re-generating.
+
+## 5. Google Drive (when you're ready)
+Install / open **Google Drive for desktop**, sign in as susabhq@gmail.com, and in its settings set
+**My Drive syncing options → Mirror files** (not Stream), so `G:\My Drive\FilmCraft-Library` exists as a real
+folder. The next hourly sync copies the 2.8 GB of finished videos and posters up, and the worker promotes its
+staged assets. Nothing in `E:\FilmCraft` is moved or deleted — files are copied.
+
+## 6. Optional: faster Drive links (Apps Script)
+Drive file ids are linked once a day by the cloud task at 04:17. For linking every 5 minutes:
+1. https://script.google.com → **New project**, name it "FilmCraft Drive IDs".
 2. Replace the code with `_tools\drive_ids.gs`.
-3. ⚙️ **Project Settings → Script properties**: add `SUPABASE_URL` = `https://jwxrohqrbskfvfswzqpw.supabase.co`,
-   `SUPABASE_SERVICE_KEY` = the secret key, `LIBRARY_FOLDER_ID` = `1S1MtGeV8QskBTyhP8vXxY9nUj3T8CdM4`.
-4. Back in the editor, choose the function **installTrigger** → **Run** → allow the permissions.
-   From then on it links new Drive files every 10 minutes.
+3. ⚙️ **Project Settings → Script properties**: `SUPABASE_URL` = `https://jwxrohqrbskfvfswzqpw.supabase.co`,
+   `SUPABASE_SERVICE_KEY` = the secret key (from `_tools\.secrets\sync.env`),
+   `LIBRARY_FOLDER_ID` = `1S1MtGeV8QskBTyhP8vXxY9nUj3T8CdM4`.
+4. Choose the function **installTrigger** → **Run** → allow the permissions.
 
-## 4. Put the app online
-The app is one file: `E:\FilmCraft\Projects\_app\index.html`.
-- **Quick and free:** go to https://app.netlify.com/drop and drag the `_app` folder onto the page.
-  You get a link like `https://something.netlify.app` that works on phones. (Sign up free to keep it.)
-- Or just double-click `index.html` on the PC to use it locally.
-
-## 5. First sign-in
-Open the app → **Create account** with **susabhq@gmail.com** (already invited as admin) and a password.
-Then go to **Team** and invite the other admins (and clinic viewers) by email; they choose **Create account** with that email.
-
-## 6. AI worker (Claude directs, Google AI Studio draws)
-1. Get a key at https://aistudio.google.com → **Get API key**. Add a line `GEMINI_API_KEY=...` to `_tools\.secrets\sync.env`.
-2. Test it: `python E:\FilmCraft\Projects\_tools\ai_worker.py --test` makes one image next to the script.
-3. Keep it running: double-click `_tools\run_ai_worker.cmd` (it checks for queued jobs every minute), or make it start at logon:
-   `schtasks /Create /TN "FilmCraft AI worker" /TR "E:\FilmCraft\Projects\_tools\run_ai_worker.cmd" /SC ONLOGON /F`
-4. Generated images, clips and voices land in `G:\My Drive\FilmCraft-Library\<Client>\Assets\` and show up in the app under **AI studio**.
-   Re-paste `_tools\drive_ids.gs` into the Apps Script project once (it now links AI assets too) and run `installTrigger` again.
-
-## 7. Phone
-Open the app link in Chrome or Safari on the phone → **Add to Home Screen**. It installs like an app.
+## 7. What runs without you
+- **04:17 Kathmandu, every day** — the cloud task links Drive ids, then researches, writes, renders and
+  uploads the day's posters for all four clinics and leaves them in **Daily posters** for approval.
+- **Every hour** — the PC sync.
+- **Every minute** — the AI worker checks for queued jobs.
