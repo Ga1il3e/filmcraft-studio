@@ -369,10 +369,28 @@ def skip_list(env):
     return {r["drive_path"] for r in rows}
 
 
+def find_drive(preferred):
+    """The mirrored FilmCraft-Library folder: the configured path, or the usual Drive for desktop places."""
+    cands = [preferred, r"G:\My Drive\FilmCraft-Library", r"H:\My Drive\FilmCraft-Library",
+             str(Path.home() / "My Drive" / "FilmCraft-Library"), str(Path.home() / "Google Drive" / "My Drive" / "FilmCraft-Library"),
+             str(Path.home() / "Google Drive" / "FilmCraft-Library")]
+    for c in cands:
+        try:
+            if c and Path(c).is_dir():
+                return Path(c)
+        except OSError:
+            continue
+    return None
+
+
 def copy(env, manifest, projects, drive, dry):
-    drive, projects = Path(drive), Path(projects)
-    if not drive.exists() and not dry:
-        sys.exit(f"Drive folder not found: {drive} (is Google Drive for desktop running?)")
+    projects = Path(projects)
+    found = find_drive(drive)
+    if not found and not dry:
+        print("drive: skipped. The FilmCraft-Library folder is not reachable (Google Drive for desktop not running, or set to Stream"
+              " instead of Mirror, or not signed in). Videos are in the app; files will copy on the next run once Drive is up.")
+        return
+    drive = found or Path(drive)
     skip = skip_list(env)
     copied = same = skipped = 0
     for v in manifest["videos"]:
