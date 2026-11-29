@@ -274,6 +274,7 @@ const ICON = {
   team: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
   ai: 'M12 3l1.5 4 4 1.5-4 1.5L12 14l-1.5-4-4-1.5 4-1.5zM5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',
   activity: 'M3 12h4l3-8 4 16 3-8h4',
+  publish: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
   analytics: 'M3 20h18M6 16V9M11 16V4M16 16v-6M21 16v-3',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
@@ -372,7 +373,8 @@ function Library({ client }) {
   return html`<h2>Videos</h2><p class="sub">${rows.length} of ${d.length} videos.</p>
    <div class="row" style="margin-bottom:12px"><input style="max-width:280px" placeholder="Search title or folder" value=${term} onInput=${e => setTerm(e.target.value)}/>
     <select style="max-width:200px" value=${st} onChange=${e => setSt(e.target.value)}><option value="">All statuses</option>${Object.entries(STATUS).slice(0, 9).map(([k, n]) => html`<option value=${k}>${n}</option>`)}</select>
-    <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:18px" checked=${arch} onChange=${e => setArch(e.target.checked)}/> show archived</label></div>
+    <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:18px" checked=${arch} onChange=${e => setArch(e.target.checked)}/> show archived</label><span class="sp"></span>
+    <button class="btn sm" onClick=${() => { const esc = x => '"' + String(x ?? '').replace(/"/g, '""') + '"'; const csv = [['client', 'folder', 'title', 'status', 'version', 'length_s', 'post_date'].join(','), ...rows.map(v => [v.client_id, v.folder, v.title, v.status, v.current_version, v.length_s, v.suggested_post_date].map(esc).join(','))].join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'filmcraft-videos.csv'; a.click(); }}>Export CSV</button></div>
    <div class="card" style="padding:0 8px"><table class="stack"><thead><tr><th>Video</th><th>Client</th><th>Status</th><th>Version</th><th>Length</th><th>Post</th></tr></thead><tbody>
    ${rows.map(v => html`<tr class="click" onClick=${() => location.hash = '/videos/' + v.id}><td><div class="tcell"><${Thumb} id=${d0.th[v.id]} client=${v.client_id} size="m"/><div><b>${v.title}</b><div class="meta">${v.folder}</div></div></div></td><td>${CLIENT_NAME[v.client_id]}</td><td><${St} s=${v.status}/></td><td>${v.current_version || '—'}</td><td>${fmtLen(v.length_s)}</td><td>${fmtDate(v.suggested_post_date)}</td></tr>`)}
    </tbody></table></div>`;
@@ -498,6 +500,7 @@ function VideoDetail({ id, me }) {
   async function setPost(e) { await q(sb.from('videos').update({ suggested_post_date: e.target.value || null }).eq('id', id)); toast('Post date saved'); reload(); }
   async function setReq(r, status) { await q(sb.from('change_requests').update({ status, resolved_at: ['done', 'rejected'].includes(status) ? new Date().toISOString() : null }).eq('id', r.id)); reload(); }
   const who = m => m?.display_name || m?.email || 'someone';
+  useEffect(() => { const f = e => { if (dlg || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; if (e.key === 'a' && admin && !open && v.status !== 'approved') setStatus('approved'); else if (e.key === 'r') setDlg('req'); else if (e.key === 'Escape') location.hash = '/queue'; }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [dlg, open, v.status]);
   return html`
   <div class="row" style="margin-bottom:4px"><a href="#/videos">← Videos</a><span class="meta">· ${CLIENT_NAME[v.client_id]}</span></div>
   <h2>${v.title}</h2>
@@ -546,7 +549,7 @@ function VideoDetail({ id, me }) {
         <div style="white-space:pre-wrap">${r.body}</div>${r.resolved_version && html`<div class="meta">Fixed in ${r.resolved_version}</div>`}</div>`) : html`<p class="empty">No change requests.</p>`}</div>`}
      ${tab === 'timeline' && html`<div class="tl">${d.ev.map(e => html`<div><b>${fmtDate(e.event_date)} · ${e.checkpoint}${e.version ? ' · ' + e.version : ''}</b><p>${e.summary}</p>${e.result && html`<p class="meta">${e.result}</p>`}${e.lessons?.length > 0 && html`<ul>${e.lessons.map(l => html`<li>${l}</li>`)}</ul>`}</div>`)}${!d.ev.length && html`<p class="empty">No history yet.</p>`}</div>`}
     </div>
-    <p class="meta">Archive: <span class="mono">E:\\FilmCraft\\Projects\\${(v.archive_path || '').replace(/\//g, '\\')}</span></p>
+    <p class="meta">Shortcuts: <span class="kbd">A</span> approve · <span class="kbd">R</span> request changes · <span class="kbd">Esc</span> back to queue · Archive: <span class="mono">E:\\FilmCraft\\Projects\\${(v.archive_path || '').replace(/\//g, '\\')}</span></p>
    </div>
   </div>
   ${dlg === 'req' && html`<${RequestChanges} target=${{ video_id: id }} me=${me} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); reload(); }}/>`}
@@ -678,6 +681,50 @@ function NewJob({ init, me, onClose, onDone }) {
      <label>${nw.kind === 'voice' ? 'Text to speak (Nepali)' : 'Prompt (English works best; no text, logos or medicine packs; never a real doctor or the real clinic)'}</label><textarea style="min-height:130px" value=${nw.prompt} onInput=${e => setNw({ ...nw, prompt: e.target.value })}></textarea>
      <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" onClick=${create}>Queue</button></div><//>`;
 }
+/* ------------------------------------------------ publish today */
+function Publish({ client, me }) {
+  const admin = me.role === 'admin';
+  const [day, setDay] = useState(iso(new Date()));
+  const [d, reload] = useData(async () => {
+    const cf = x => client ? x.eq('client_id', client) : x;
+    const [sched, posters, videos, caps, dl] = await Promise.all([
+      q(sb.from('schedule').select('*,videos(id,title,client_id,status),posters(id,headline,topic,client_id,status,feed_drive_file_id,story_drive_file_id,caption_facebook,caption_instagram,caption_tiktok,hashtags)').gte('scheduled_for', day + 'T00:00:00').lt('scheduled_for', day + 'T23:59:59').is('posted_at', null)),
+      q(cf(sb.from('posters').select('*').eq('post_date', day).in('status', ['approved', 'scheduled']))),
+      q(cf(sb.from('videos').select('*').eq('suggested_post_date', day).in('status', ['approved', 'scheduled']))),
+      q(sb.from('captions').select('*')), q(sb.from('deliverables').select('*').eq('is_current', true).eq('will_post', true))]);
+    return { sched: sched.filter(x => !client || (x.videos || x.posters || {}).client_id === client), posters, videos, caps, dl };
+  }, [day, client]);
+  if (!d) return html`<h2>Publish</h2><${Skel} n=${3} h=${120}/>`;
+  const vcap = (vid, pf) => d.caps.find(c => c.video_id === vid && c.platform === pf);
+  const files = vid => d.dl.filter(x => x.video_id === vid && ['master', 'cutdown', 'cover'].includes(x.kind));
+  async function posted(target, platform) {
+    const ex = d.sched.find(s => s.platform === platform && ((target.video_id && s.video_id === target.video_id) || (target.poster_id && s.poster_id === target.poster_id)));
+    const row = { posted_at: new Date().toISOString() };
+    if (ex) await q(sb.from('schedule').update(row).eq('id', ex.id)); else await q(sb.from('schedule').insert({ ...target, platform, ...row }));
+    const tbl = target.video_id ? 'videos' : 'posters'; await q(sb.from(tbl).update({ status: 'posted' }).eq('id', target.video_id || target.poster_id));
+    toast('Marked as posted on ' + platform); reload();
+  }
+  const items = [
+    ...d.videos.map(v => ({ key: 'v' + v.id, kind: 'video', title: v.title, client: v.client_id, status: v.status, href: '#/videos/' + v.id, target: { video_id: v.id },
+      caps: PLATFORMS.map(([pf, n]) => ({ pf, n, text: (c => c ? c.body + (c.hashtags ? '\n\n' + c.hashtags : '') : '')(vcap(v.id, pf)), first: vcap(v.id, pf)?.first_comment })), files: files(v.id) })),
+    ...d.posters.map(p => ({ key: 'p' + p.id, kind: 'poster', title: p.headline || p.topic, client: p.client_id, status: p.status, href: '#/posters', target: { poster_id: p.id },
+      caps: [{ pf: 'facebook', n: 'Facebook', text: (p.caption_facebook || '') + '\n\n' + (p.hashtags || '') }, { pf: 'instagram', n: 'Instagram', text: (p.caption_instagram || p.caption_facebook || '') + '\n\n' + (p.hashtags || '') }, { pf: 'tiktok', n: 'TikTok', text: (p.caption_tiktok || '') + ' ' + (p.hashtags || '') }],
+      files: [p.feed_drive_file_id && { kind: 'cover', label: 'Feed 4:5', drive_file_id: p.feed_drive_file_id, file_name: p.feed_file_name }, p.story_drive_file_id && { kind: 'cover', label: 'Story 9:16', drive_file_id: p.story_drive_file_id, file_name: p.story_file_name }].filter(Boolean) }))];
+  const extra = d.sched.filter(s => !items.some(it => (it.target.video_id && it.target.video_id === s.video_id) || (it.target.poster_id && it.target.poster_id === s.poster_id)));
+  const shift = n => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() + n); setDay(iso(x)); };
+  return html`<div class="row"><h2 class="sp">Publish</h2><button class="btn" onClick=${() => shift(-1)} aria-label="Previous day">←</button><input type="date" style="width:auto" value=${day} onChange=${e => setDay(e.target.value)}/><button class="btn" onClick=${() => shift(1)} aria-label="Next day">→</button></div>
+   <p class="sub">${fmtDate(day)} · ${bs(day)}. Everything approved for this day: copy the caption, download the file, post it, then mark it posted. Nothing here needs approval any more.</p>
+   ${!items.length && !extra.length && html`<div class="card"><p class="empty">Nothing approved for this day. Approve videos in the review queue or posters on the board, or set their post date to ${fmtDate(day)}.</p></div>`}
+   ${items.map(it => html`<div class="card" key=${it.key} style="margin-bottom:16px">
+     <div class="row"><${St} s=${it.status}/><span class="meta">${it.kind} · ${CLIENT_NAME[it.client]}</span><span class="sp"></span><a href=${it.href}>Open</a></div>
+     <h3 style="margin:6px 0 10px">${it.title}</h3>
+     <div class="row" style="gap:8px;margin-bottom:10px">${it.files.map(f => f.drive_file_id ? html`<a class="btn sm" href=${'https://drive.google.com/uc?export=download&id=' + f.drive_file_id}>⬇ ${f.label || f.kind} ${f.duration_s ? fmtLen(f.duration_s) : ''}</a>` : html`<span class="btn sm" style="opacity:.6" title="Not in Drive yet">${f.label || f.kind}: not in Drive yet</span>`)}</div>
+     <div class="two" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">${it.caps.map(c => html`<div class="list-row" style="flex-direction:column;align-items:stretch;margin:0">
+       <div class="row"><b>${c.n}</b><span class="sp"></span><button class="btn sm" disabled=${!c.text.trim()} onClick=${() => copy(c.text)}>Copy</button>${c.first && html`<button class="btn sm" onClick=${() => copy(c.first)}>1st comment</button>`}${admin && html`<button class="btn sm pri" onClick=${() => posted(it.target, c.pf)}>Posted ✓</button>`}</div>
+       <p class="meta" style="white-space:pre-wrap;max-height:120px;overflow:auto;margin:6px 0 0">${c.text.trim() || 'No caption for this platform'}</p></div>`)}</div></div>`)}
+   ${extra.length > 0 && html`<h3>Also scheduled this day</h3>${extra.map(s => html`<div class="list-row"><span class="sp">${s.videos?.title || s.posters?.headline || s.posters?.topic} · ${s.platform}</span><span class="meta">${new Date(s.scheduled_for).toLocaleTimeString('en-GB', { timeStyle: 'short' })}</span></div>`)}`}`;
+}
+
 /* ------------------------------------------------ activity + analytics */
 function Feed({ client, limit = 30 }) {
   const [d] = useData(async () => { let a = sb.from('activity').select('*').order('at', { ascending: false }).limit(limit); if (client) a = a.eq('client_id', client); return q(a); }, [client, limit]);
@@ -863,10 +910,10 @@ function App() {
   if (!session) return html`<${Login}/>`;
   if (me === false) return html`<div class="center"><div class="card"><h2>Not invited yet</h2><p>You're signed in as <b>${session.user.email}</b>, but this email hasn't been added to the team. Ask an admin to invite you in Team, then sign in again.</p><button class="btn" onClick=${() => sb.auth.signOut()}>Sign out</button></div></div>`;
   const parts = route.split('/').filter(Boolean); const page = parts[0] || '';
-  const nav = [['', 'Today', 'today'], ['queue', 'Review queue', 'queue'], ['videos', 'Videos', 'videos'], ['posters', 'Daily posters', 'posters'], ['ai', 'AI studio', 'ai'], ['calendar', 'Calendar', 'calendar'], ['requests', 'Change requests', 'requests'], ['activity', 'Activity', 'activity'], ['analytics', 'Analytics', 'analytics'], ...(me.role === 'admin' ? [['team', 'Team', 'team'], ['settings', 'Settings', 'settings']] : [])];
+  const nav = [['', 'Today', 'today'], ['queue', 'Review queue', 'queue'], ['videos', 'Videos', 'videos'], ['posters', 'Daily posters', 'posters'], ['publish', 'Publish', 'publish'], ['ai', 'AI studio', 'ai'], ['calendar', 'Calendar', 'calendar'], ['requests', 'Change requests', 'requests'], ['activity', 'Activity', 'activity'], ['analytics', 'Analytics', 'analytics'], ...(me.role === 'admin' ? [['team', 'Team', 'team'], ['settings', 'Settings', 'settings']] : [])];
   let body;
   if (page === 'videos' && parts[1]) body = html`<${VideoDetail} id=${parts[1]} me=${me} key=${parts[1]}/>`;
-  else body = { '': html`<${Dashboard} client=${client} me=${me}/>`, queue: html`<${Queue} client=${client}/>`, videos: html`<${Library} client=${client}/>`, posters: html`<${Posters} client=${client} me=${me}/>`, calendar: html`<${Calendar} client=${client} me=${me}/>`, requests: html`<${Requests} client=${client} me=${me}/>`, team: html`<${Team} me=${me}/>`, ai: html`<${Jobs} client=${client} me=${me}/>`, activity: html`<${Activity} client=${client}/>`, analytics: html`<${Analytics} client=${client}/>`, settings: html`<${SettingsPage} me=${me}/>` }[page] || html`<p class="empty">Page not found.</p>`;
+  else body = { '': html`<${Dashboard} client=${client} me=${me}/>`, queue: html`<${Queue} client=${client}/>`, videos: html`<${Library} client=${client}/>`, posters: html`<${Posters} client=${client} me=${me}/>`, calendar: html`<${Calendar} client=${client} me=${me}/>`, requests: html`<${Requests} client=${client} me=${me}/>`, team: html`<${Team} me=${me}/>`, ai: html`<${Jobs} client=${client} me=${me}/>`, publish: html`<${Publish} client=${client} me=${me}/>`, activity: html`<${Activity} client=${client}/>`, analytics: html`<${Analytics} client=${client}/>`, settings: html`<${SettingsPage} me=${me}/>` }[page] || html`<p class="empty">Page not found.</p>`;
   const showChips = !(page === 'videos' && parts[1]) && !['team', 'settings'].includes(page);
   return html`<div class="shell">
     <nav class=${'side' + (menu ? ' open' : '')}>
