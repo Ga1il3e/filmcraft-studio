@@ -32,7 +32,10 @@ MONTHS = {m: i for i, m in enumerate(
 # ---------------------------------------------------------------- settings
 def load_env():
     env = {}
-    p = Path.home() / ".filmcraft" / "sync.env"
+    here = Path(__file__).resolve().parent
+    candidates = [Path.home() / ".filmcraft" / "sync.env", Path.home() / ".config" / "filmcraft" / "sync.env",
+                  here / ".secrets" / "sync.env"]
+    p = next((c for c in candidates if c.exists()), candidates[0])
     if p.exists():
         for line in p.read_text(encoding="utf-8").splitlines():
             if "=" in line and not line.strip().startswith("#"):
