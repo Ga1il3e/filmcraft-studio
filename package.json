@@ -1,0 +1,19 @@
+{
+  "name": "studio",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "esbuild": "^0.24.0",
+    "htm": "^3.1.1",
+    "nepali-date-converter": "^3.3.4",
+    "preact": "^10.24.3"
+  }
+}
