@@ -17,7 +17,7 @@ function cfg_() {
 function api_(c, method, path, body) {
   var r = UrlFetchApp.fetch(c.url + path, {
     method: method, muteHttpExceptions: true, contentType: 'application/json',
-    headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, Prefer: 'return=minimal' },
+    headers: c.key.indexOf('sb_') === 0 ? { apikey: c.key, Prefer: 'return=minimal' } : { apikey: c.key, Authorization: 'Bearer ' + c.key, Prefer: 'return=minimal' },
     payload: body ? JSON.stringify(body) : undefined
   });
   if (r.getResponseCode() >= 300) throw new Error(method + ' ' + path + ' -> ' + r.getResponseCode() + ' ' + r.getContentText());

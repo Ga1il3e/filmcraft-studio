@@ -333,8 +333,10 @@ def _request(env, method, path, body=None):
     url = env["SUPABASE_URL"].rstrip("/") + path
     key = env["SUPABASE_SERVICE_KEY"]
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(url, data=data, method=method, headers={
-        "apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    headers = {"apikey": key, "Content-Type": "application/json"}
+    if not key.startswith("sb_"):          # legacy JWT service_role key also goes in Authorization
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             txt = r.read().decode("utf-8")
