@@ -69,42 +69,73 @@ function Login() {
 }
 
 /* ------------------------------------------------ dashboard */
-function Dashboard({ client }) {
+const ICON = {
+  today: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 18l-2.2-2.1a1.4 1.4 0 0 1 2.2-1.7 1.4 1.4 0 0 1 2.2 1.7z',
+  queue: 'M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9zM19 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM5 15l.6 1.4L7 17l-1.4.6L5 19l-.6-1.4L3 17l1.4-.6z',
+  videos: 'M3 5h18v14H3zM7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4',
+  posters: 'M4 4h16v16H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15 9.5a1.5 1.5 0 1 0 0-.01',
+  calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01',
+  requests: 'M4 5h16v11H9l-5 4zM9 10.5h6',
+  team: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  sun: 'M12 4V2M12 22v-2M4.9 4.9 3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'
+};
+const Icon = ({ n }) => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICON[n]}/></svg>`;
+const Logo = () => html`<svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><defs><radialGradient id="lg" cx="50%" cy="45%"><stop offset="55%" stop-color="#ffffff"/><stop offset="75%" stop-color="#c9f2a6"/><stop offset="100%" stop-color="#7fd05a"/></radialGradient></defs><circle cx="23" cy="23" r="21" fill="url(#lg)"/><circle cx="23" cy="3.5" r="3" fill="#b6ef8a"/><path d="M19 15.5v15l12-7.5z" fill="#2f7d32"/></svg>`;
+const firstName = me => { const n = (me.display_name || me.email.split('@')[0]).split(/[\s._-]/)[0]; return n.charAt(0).toUpperCase() + n.slice(1); };
+
+function Dashboard({ client, me }) {
   const [d] = useData(async () => {
     let v = sb.from('videos').select('id,title,status,client_id,suggested_post_date,current_version,updated_at').neq('status', 'archived');
     if (client) v = v.eq('client_id', client);
     const [videos, holds, reqs, sched, posters] = await Promise.all([
       q(v), q(sb.from('holds').select('video_id').eq('cleared', false)),
-      q(sb.from('change_requests').select('id,video_id,poster_id').in('status', ['open', 'in_progress'])),
+      q(sb.from('change_requests').select('id,video_id,poster_id,videos(client_id),posters(client_id)').in('status', ['open', 'in_progress'])),
       q(sb.from('schedule').select('*,videos(title,client_id),posters(topic,client_id)').is('posted_at', null)),
-      q(sb.from('posters').select('id,topic,post_date,status,client_id').gte('post_date', iso(new Date())))]);
+      q(sb.from('posters').select('id,topic,headline,post_date,status,client_id').gte('post_date', iso(new Date())))]);
     return { videos, holds, reqs, sched, posters };
   }, [client]);
-  if (!d) return html`<p class="empty">Loading…</p>`;
+  const hello = html`<h2>Here's what your day looks like, ${firstName(me)}.</h2><p class="sub">Reviews, posts and next steps for ${client ? CLIENT_NAME[client] : 'all four clinics'} — all in one place.</p>`;
+  if (!d) return html`${hello}<p class="empty">Loading…</p>`;
   const ids = new Set(d.videos.map(v => v.id));
   const by = s => d.videos.filter(v => v.status === s).length;
+  const waiting = by('in_review') + by('changes_requested');
   const openHolds = d.holds.filter(h => ids.has(h.video_id)).length;
+  const reqs = d.reqs.filter(r => !client || (r.videos || r.posters || {}).client_id === client);
   const today = iso(new Date()), week = iso(new Date(Date.now() + 7 * 864e5));
   const soon = [
-    ...d.videos.filter(v => v.suggested_post_date >= today && v.suggested_post_date <= week).map(v => ({ date: v.suggested_post_date, t: v.title, href: '#/videos/' + v.id, k: 'suggested' })),
+    ...d.videos.filter(v => v.suggested_post_date >= today && v.suggested_post_date <= week).map(v => ({ date: v.suggested_post_date, t: v.title, href: '#/videos/' + v.id, k: CLIENT_NAME[v.client_id] })),
     ...d.sched.filter(s => s.scheduled_for && s.scheduled_for.slice(0, 10) <= week && (!client || (s.videos || s.posters || {}).client_id === client)).map(s => ({ date: s.scheduled_for.slice(0, 10), t: (s.videos?.title || s.posters?.topic) + ' · ' + s.platform, href: s.video_id ? '#/videos/' + s.video_id : '#/posters', k: 'scheduled' })),
-    ...d.posters.filter(p => p.post_date <= week && (!client || p.client_id === client)).map(p => ({ date: p.post_date, t: 'Poster: ' + p.topic, href: '#/posters', k: p.status }))
-  ].sort((a, b) => a.date.localeCompare(b.date));
-  const waiting = d.videos.filter(v => v.status === 'in_review' || v.status === 'changes_requested').sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 6);
-  return html`<h2>Overview</h2><p class="sub">${d.videos.length} active videos${client ? ' for ' + CLIENT_NAME[client] : ''}.</p>
-  <div class="kpis">
-    <a class="card kpi vc" href="#/queue"><b>${by('in_review')}</b><span>Waiting for review</span></a>
-    <div class="card kpi"><b>${by('changes_requested')}</b><span>Changes requested</span></div>
-    <div class="card kpi"><b>${openHolds}</b><span>Open holds</span></div>
-    <a class="card kpi vc" href="#/requests"><b>${d.reqs.length}</b><span>Open change requests</span></a>
-    <div class="card kpi"><b>${by('approved') + by('scheduled')}</b><span>Approved or scheduled</span></div>
-    <div class="card kpi"><b>${by('posted')}</b><span>Posted</span></div>
+    ...d.posters.filter(p => p.post_date <= week && (!client || p.client_id === client)).map(p => ({ date: p.post_date, t: 'Poster: ' + (p.headline || p.topic), href: '#/posters', k: CLIENT_NAME[p.client_id] }))
+  ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+  const postersToday = d.posters.filter(p => p.post_date === today && (!client || p.client_id === client));
+  const dayName = s => s === today ? 'Today' : new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return html`${hello}
+  <div class="two">
+   <div class="card hero">
+    <div class="halo"><div><b>${waiting}</b><span>${waiting === 1 ? 'video waiting' : 'videos waiting'}</span></div></div>
+    <h3>Review queue</h3>
+    <p class="meta" style="font-size:17px;margin:0 0 18px">${waiting ? 'Watch it, check the captions, clear the checks, then approve.' : 'All caught up. Nothing is waiting for you.'}</p>
+    <a class="btn pri big" href="#/queue" style="text-decoration:none">Open review queue</a>
+   </div>
+   <div class="card">
+    <div class="row"><h3 class="sp" style="margin:0">Posting this week</h3><a href="#/calendar" style="font-size:18px">Open calendar</a></div>
+    <p class="meta" style="font-size:17px;margin:6px 0 20px">Nothing goes out until its checks are clear.</p>
+    ${soon.length ? soon.map(s => html`<a class="list-row" href=${s.href}><b style="width:110px;flex:none;font-size:15px">${dayName(s.date)}</b><span class="sp">${s.t}</span><span class="meta">${s.k}</span></a>`)
+      : html`<p class="empty">Nothing planned for the next 7 days. Set a post date on a video to see it here.</p>`}
+    <div class="row" style="margin-top:18px;gap:8px">
+     <span class="st st-in_review">${openHolds} open check${openHolds === 1 ? '' : 's'}</span>
+     <span class="st st-approved">${by('approved')} approved</span><span class="st st-scheduled">${by('scheduled')} scheduled</span><span class="st st-posted">${by('posted')} posted</span>
+    </div>
+   </div>
   </div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-   <div class="card"><h3 style="margin-top:0">Posting in the next 7 days</h3>
-    ${soon.length ? soon.map(s => html`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="meta" style="width:110px">${fmtDate(s.date)}</span><a class="sp" href=${s.href}>${s.t}</a><span class="meta">${s.k}</span></div>`) : html`<p class="empty">Nothing planned.</p>`}</div>
-   <div class="card"><h3 style="margin-top:0">Latest waiting for review</h3>
-    ${waiting.length ? waiting.map(v => html`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><a class="sp" href=${'#/videos/' + v.id}>${v.title}</a><${St} s=${v.status}/></div>`) : html`<p class="empty">All caught up.</p>`}</div>
+  <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+   <a class="card vc" href="#/requests"><div class="row"><h3 class="sp" style="margin:0">Change requests</h3><span style="color:var(--acc);font-size:18px">Open</span></div>
+    <p class="meta" style="font-size:17px;margin:4px 0 14px">Fixes asked for in review. Claude picks these up at the start of each editing session.</p>
+    <div class="list-row"><b style="font-size:28px">${reqs.length}</b><span>${reqs.length === 1 ? 'request open' : 'requests open'}</span></div></a>
+   <a class="card vc" href="#/posters"><div class="row"><h3 class="sp" style="margin:0">Daily posters</h3><span style="color:var(--acc);font-size:18px">Open</span></div>
+    <p class="meta" style="font-size:17px;margin:4px 0 14px">Today's posters for each clinic, ready to approve and post.</p>
+    <div class="list-row"><b style="font-size:28px">${postersToday.length}</b><span>${postersToday.length === 1 ? 'poster for today' : 'posters for today'}</span></div></a>
   </div>`;
 }
 
@@ -416,6 +447,9 @@ function App() {
   const [t, setT] = useState(null); toastSet = setT; const [menu, setMenu] = useState(false);
   const setClient = c => { setClientS(c); try { localStorage.setItem('fc-client', c); } catch {} };
   const route = useRoute();
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('fc-theme') || 'light'; } catch { return 'light'; } });
+  useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('fc-theme', theme); } catch {} }, [theme]);
+  const toggleTheme = () => setTheme(x => x === 'dark' ? 'light' : 'dark');
   useEffect(() => { sb.auth.getSession().then(({ data }) => setSession(data.session)); const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s)); return () => data.subscription.unsubscribe(); }, []);
   useEffect(() => { if (!session) { setMe(session === null ? null : undefined); return; } sb.from('members').select('*').eq('user_id', session.user.id).maybeSingle().then(({ data }) => setMe(data || false)); }, [session?.user?.id]);
   useEffect(() => setMenu(false), [route]);
@@ -423,15 +457,19 @@ function App() {
   if (!session) return html`<${Login}/>`;
   if (me === false) return html`<div class="center"><div class="card"><h2>Not invited yet</h2><p>You're signed in as <b>${session.user.email}</b>, but this email hasn't been added to the team. Ask an admin to invite you in Team, then sign in again.</p><button class="btn" onClick=${() => sb.auth.signOut()}>Sign out</button></div></div>`;
   const parts = route.split('/').filter(Boolean); const page = parts[0] || '';
-  const nav = [['', 'Overview'], ['queue', 'Review queue'], ['videos', 'Videos'], ['posters', 'Posters'], ['calendar', 'Calendar'], ['requests', 'Change requests'], ...(me.role === 'admin' ? [['team', 'Team']] : [])];
+  const nav = [['', 'Today', 'today'], ['queue', 'Review queue', 'queue'], ['videos', 'Videos', 'videos'], ['posters', 'Daily posters', 'posters'], ['calendar', 'Calendar', 'calendar'], ['requests', 'Change requests', 'requests'], ...(me.role === 'admin' ? [['team', 'Team', 'team']] : [])];
   let body;
   if (page === 'videos' && parts[1]) body = html`<${VideoDetail} id=${parts[1]} me=${me} key=${parts[1]}/>`;
-  else body = { '': html`<${Dashboard} client=${client}/>`, queue: html`<${Queue} client=${client}/>`, videos: html`<${Library} client=${client}/>`, posters: html`<${Posters} client=${client} me=${me}/>`, calendar: html`<${Calendar} client=${client}/>`, requests: html`<${Requests} client=${client} me=${me}/>`, team: html`<${Team} me=${me}/>` }[page] || html`<p class="empty">Page not found.</p>`;
+  else body = { '': html`<${Dashboard} client=${client} me=${me}/>`, queue: html`<${Queue} client=${client}/>`, videos: html`<${Library} client=${client}/>`, posters: html`<${Posters} client=${client} me=${me}/>`, calendar: html`<${Calendar} client=${client}/>`, requests: html`<${Requests} client=${client} me=${me}/>`, team: html`<${Team} me=${me}/>` }[page] || html`<p class="empty">Page not found.</p>`;
   const showChips = !(page === 'videos' && parts[1]) && page !== 'team';
   return html`<div class="shell">
-    <nav class=${'side' + (menu ? ' open' : '')}><h1>FilmCraft Studio</h1>${nav.map(([k, n]) => html`<a class=${page === k ? 'on' : ''} href=${'#/' + k}>${n}</a>`)}
-     <div class="who">${me.display_name || me.email}<br/>${me.role}<br/><a href="#" onClick=${e => { e.preventDefault(); sb.auth.signOut(); }}>Sign out</a></div></nav>
-    <main><div class="row" style="margin-bottom:8px"><button class="btn sm menu" onClick=${() => setMenu(!menu)} aria-label="Menu">☰ Menu</button></div>
+    <nav class=${'side' + (menu ? ' open' : '')}>
+     <div class="brand"><${Logo}/><div><b>FilmCraft</b><small>Studio</small></div></div>
+     ${nav.map(([k, n, ic]) => html`<a class=${page === k ? 'on' : ''} href=${'#/' + k}><${Icon} n=${ic}/>${n}</a>`)}
+     <div class="who"><b>${me.display_name || me.email.split('@')[0]}</b>${me.role === 'admin' ? 'Admin' : 'Viewer'} · <a href="#" onClick=${e => { e.preventDefault(); sb.auth.signOut(); }}>Sign out</a></div></nav>
+    <main>
+     <button class="theme" onClick=${toggleTheme} aria-label=${theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><${Icon} n=${theme === 'dark' ? 'sun' : 'moon'}/></button>
+     <div class="row" style="margin-bottom:8px"><button class="btn sm menu" onClick=${() => setMenu(!menu)} aria-label="Menu">☰ Menu</button></div>
      ${showChips && html`<${Chips} value=${client} onChange=${setClient}/>`}${body}</main>
     ${t && html`<div class=${'toast' + (t.err ? ' err' : '')} role="status">${t.msg}</div>`}
   </div>`;
