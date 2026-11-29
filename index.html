@@ -93,7 +93,7 @@ textarea{min-height:200px;resize:vertical;line-height:1.65}label{font-size:14px;
 .cal .d.out{opacity:.45}.cal .d.today{background:var(--glass-2);border-color:#8fd06a;box-shadow:0 0 0 2px #8fd06a55}
 .cal .n{display:flex;justify-content:space-between;font-size:14px;font-weight:700}.cal .bs{color:var(--mute);font-weight:500}
 .cal .it{display:block;margin-top:4px;padding:2px 7px;border-radius:8px;background:var(--glass-2);color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cal .it.occ{background:rgba(255,214,120,.5)}.cal .it.post{background:rgba(200,180,255,.5)}.cal .hd{font-size:13px;color:var(--mute);text-align:center;font-weight:600}
+.cal .it.occ{background:var(--glass-2);border:0;width:100%;text-align:left;cursor:pointer;font:inherit;font-size:12px;border-radius:8px}.cal .it.pst{background:rgba(170,235,150,.55)}.cal .it.post{background:rgba(200,180,255,.5)}.cal .hd{font-size:13px;color:var(--mute);text-align:center;font-weight:600}
 .modal{position:fixed;inset:0;background:rgba(10,40,35,.35);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;z-index:9}
 .modal .card{width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--glass-2)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#123a2c;color:#eafff2;padding:12px 22px;border-radius:999px;z-index:10;max-width:90vw;box-shadow:var(--shadow)}
@@ -520,8 +520,12 @@ function Posters({ client, me }) {
       <label>Instagram caption</label><textarea style="min-height:100px" value=${edit.caption_instagram || ''} onInput=${e => setEdit({ ...edit, caption_instagram: e.target.value })}></textarea>
       <label>Hashtags</label><input value=${edit.hashtags || ''} onInput=${e => setEdit({ ...edit, hashtags: e.target.value })}/>
       <div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn" onClick=${() => setEdit(null)}>Cancel</button><button class="btn pri" onClick=${save}>Save</button></div>`
-    : html`<label>Facebook</label><p style="white-space:pre-wrap;margin:0">${p.caption_facebook || '—'}</p><label>Instagram</label><p style="white-space:pre-wrap;margin:0">${p.caption_instagram || '—'}</p><p class="meta">${p.hashtags}</p>
-      <div class="row"><button class="btn sm" onClick=${() => copy((p.caption_facebook || '') + '\n\n' + (p.hashtags || ''))}>Copy Facebook</button><button class="btn sm" onClick=${() => copy((p.caption_instagram || p.caption_facebook || '') + '\n\n' + (p.hashtags || ''))}>Copy Instagram</button>${admin && html`<button class="btn sm" onClick=${() => setEdit({ ...p })}>Edit</button>`}</div>
+    : html`${p.poster_type && html`<p class="meta">${({ event: 'Event day', myth_fact: 'Myth vs fact', did_you_know: 'Did you know?', tips: 'Tips', research: 'New research', spotlight: 'Service spotlight', greeting: 'Greeting', info: 'Information' })[p.poster_type] || p.poster_type}</p>`}
+      ${p.checks && html`<div class="card" style="padding:12px 16px;margin:8px 0;background:rgba(255,214,120,.35)"><b style="font-size:14px">Check before posting</b>${p.checks.split('\n').filter(Boolean).map(c => html`<div style="font-size:14px">• ${c}</div>`)}</div>`}
+      <label>Facebook</label><p style="white-space:pre-wrap;margin:0">${p.caption_facebook || '—'}</p><label>Instagram</label><p style="white-space:pre-wrap;margin:0">${p.caption_instagram || p.caption_facebook || '—'}</p>
+      ${p.caption_tiktok && html`<label>TikTok</label><p style="white-space:pre-wrap;margin:0">${p.caption_tiktok}</p>`}<p class="meta">${p.hashtags}</p>${p.sources && html`<p class="meta">Source: ${p.sources}</p>`}
+      ${p.notes && html`<p class="meta">Idea: ${p.notes}</p>`}
+      <div class="row"><button class="btn sm" onClick=${() => copy((p.caption_facebook || '') + '\n\n' + (p.hashtags || ''))}>Copy Facebook</button><button class="btn sm" onClick=${() => copy((p.caption_instagram || p.caption_facebook || '') + '\n\n' + (p.hashtags || ''))}>Copy Instagram</button>${p.caption_tiktok && html`<button class="btn sm" onClick=${() => copy(p.caption_tiktok + ' ' + (p.hashtags || ''))}>Copy TikTok</button>`}${admin && html`<button class="btn sm" onClick=${() => setEdit({ ...p })}>Edit</button>`}</div>
       <div class="row" style="margin-top:14px">${admin && html`<button class="btn pri" onClick=${() => setStatus('approved')}>Approve</button>`}<button class="btn" onClick=${() => setDlg('req')}>Request changes</button>${admin && html`<button class="btn" onClick=${() => setDlg('sched')}>Schedule</button><button class="btn" onClick=${() => setDlg('posted')}>Mark posted</button><button class="btn sm bad" onClick=${() => setStatus('rejected')}>Reject</button>`}</div>`}
   <//>`}
   ${p && dlg === 'req' && html`<${RequestChanges} target=${{ poster_id: p.id }} me=${me} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); reload(); }}/>`}
@@ -529,35 +533,62 @@ function Posters({ client, me }) {
 }
 
 /* ------------------------------------------------ calendar */
-function Calendar({ client }) {
+const KIND = { awareness: 'Awareness day', festival: 'Festival', season: 'Season', campaign: 'Campaign' };
+const CAL_CLIENTS = ['APL', 'Kesar-Medispa', 'Pokhara-Gastro'];
+function Calendar({ client, me }) {
   const [month, setMonth] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
   const [, force] = useState(0); useEffect(() => { const f = () => force(x => x + 1); addEventListener('bs-ready', f); return () => removeEventListener('bs-ready', f); }, []);
+  const [open, setOpen] = useState(null);
   const start = new Date(month); start.setDate(1 - ((start.getDay() + 7) % 7));
   const days = Array.from({ length: 42 }, (_, i) => { const x = new Date(start); x.setDate(start.getDate() + i); return x; });
   const a = iso(days[0]), b = iso(days[41]);
-  const [d] = useData(async () => {
+  const [d, reload] = useData(async () => {
     const cf = x => client ? x.eq('client_id', client) : x;
     const [v, p, s, c] = await Promise.all([
       q(cf(sb.from('videos').select('id,title,status,suggested_post_date,client_id').gte('suggested_post_date', a).lte('suggested_post_date', b))),
-      q(cf(sb.from('posters').select('id,topic,headline,post_date,status,client_id').gte('post_date', a).lte('post_date', b))),
+      q(cf(sb.from('posters').select('id,topic,headline,post_date,status,client_id,poster_type').gte('post_date', a).lte('post_date', b))),
       q(sb.from('schedule').select('*,videos(title,client_id),posters(topic,client_id)').or(`scheduled_for.gte.${a},posted_at.gte.${a}`)),
-      q(sb.from('content_calendar').select('*').gte('day', a).lte('day', b))]);
-    return { v, p, s: s.filter(x => !client || (x.videos || x.posters || {}).client_id === client), c: c.filter(x => !client || !x.client_id || x.client_id === client) };
+      q(cf(sb.from('content_calendar').select('*').gte('day', a).lte('day', b).order('day')))]);
+    return { v, p, s: s.filter(x => !client || (x.videos || x.posters || {}).client_id === client), c };
   }, [a, client]);
   const items = {}; const add = (k, it) => (items[k] = items[k] || []).push(it);
   if (d) {
-    d.c.forEach(x => add(x.day, { t: x.occasion, cls: 'occ' }));
+    d.c.forEach(x => add(x.day, { t: (client ? '' : CLIENT_SHORT[x.client_id] + ' · ') + x.occasion, cls: 'occ', occ: x, c: x.client_id }));
     d.s.forEach(x => { const day = (x.posted_at || x.scheduled_for || '').slice(0, 10); if (day) add(day, { t: (x.posted_at ? '✓ ' : '') + x.platform + ': ' + (x.videos?.title || x.posters?.topic || ''), cls: x.posted_at ? 'post' : '', href: x.video_id ? '#/videos/' + x.video_id : '#/posters' }); });
     d.v.forEach(x => add(x.suggested_post_date, { t: x.title, href: '#/videos/' + x.id }));
-    d.p.forEach(x => add(x.post_date, { t: 'Poster: ' + (x.headline || x.topic), href: '#/posters' }));
+    d.p.forEach(x => add(x.post_date, { t: 'Poster: ' + (x.headline || x.topic), href: '#/posters', cls: 'pst' }));
   }
   const today = iso(new Date());
   const mv = n => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  const inMonth = d ? d.c.filter(x => new Date(x.day + 'T12:00:00').getMonth() === month.getMonth()) : [];
+  async function plan(o) {
+    const row = { client_id: o.client_id, post_date: o.day, poster_type: 'event', occasion: o.occasion, topic: o.occasion, status: 'draft', notes: o.idea, calendar_id: o.id };
+    const { data, error } = await sb.from('posters').upsert(row, { onConflict: 'client_id,post_date,poster_type' }).select('id').single();
+    if (error) return toast(error.message, true);
+    await q(sb.from('content_calendar').update({ poster_id: data.id }).eq('id', o.id));
+    toast('Added to Daily posters as a draft. The poster engine will design it.'); setOpen(null); reload();
+  }
+  const tint = c => (CLIENT_TINT[c] || ['#2f7d32', '#8fd06a'])[0];
   return html`<div class="row"><h2 class="sp">${month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2><button class="btn" onClick=${() => mv(-1)} aria-label="Previous month">←</button><button class="btn" onClick=${() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>Today</button><button class="btn" onClick=${() => mv(1)} aria-label="Next month">→</button></div>
-  <p class="sub">Suggested post dates, scheduled and posted items, posters and occasions. Nepali dates shown small.</p>
+  <p class="sub">${client === 'Gandaki-Health-Care' ? "Gandaki's calendar follows the visiting doctors' dates, so it has no awareness days yet." : client ? CLIENT_NAME[client] + "'s own health days, festivals and seasons, with a poster idea for each. Nepali dates shown small." : 'Every clinic’s health days, plus posting plans. Pick a clinic above to see only its days.'}</p>
   <div class="cal">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(x => html`<div class="hd">${x}</div>`)}
    ${days.map(x => { const k = iso(x); return html`<div class=${'d' + (x.getMonth() !== month.getMonth() ? ' out' : '') + (k === today ? ' today' : '')}><div class="n"><span>${x.getDate()}</span><span class="bs">${bs(k)}</span></div>
-     ${(items[k] || []).map(it => it.href ? html`<a class=${'it ' + (it.cls || '')} href=${it.href} title=${it.t}>${it.t}</a>` : html`<span class=${'it ' + it.cls} title=${it.t}>${it.t}</span>`)}</div>`; })}</div>`;
+     ${(items[k] || []).map(it => it.occ ? html`<button class="it occ" style=${`border-left:3px solid ${tint(it.c)}`} title=${it.t} onClick=${() => setOpen(it.occ)}>${it.occ.priority === 1 ? '★ ' : ''}${it.t}</button>`
+       : it.href ? html`<a class=${'it ' + (it.cls || '')} href=${it.href} title=${it.t}>${it.t}</a>` : html`<span class=${'it ' + it.cls} title=${it.t}>${it.t}</span>`)}</div>`; })}</div>
+  ${inMonth.length > 0 && html`<h3 style="margin-top:28px">Poster ideas this month</h3>
+   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${inMonth.map(o => html`<div class="card" style=${`border-left:6px solid ${tint(o.client_id)}`}>
+    <div class="row"><b style="font-size:15px">${fmtDate(o.day)}</b><span class="meta">${bs(o.day)}</span><span class="sp"></span>${o.priority === 1 && html`<span class="st st-in_review">★ key date</span>`}</div>
+    <div class="t" style="font-weight:700;font-size:18px;margin:6px 0 2px">${o.occasion}</div>
+    <div class="meta">${client ? '' : CLIENT_NAME[o.client_id] + ' · '}${KIND[o.kind] || o.kind}</div>
+    <p style="font-size:15px;margin:8px 0">${o.idea}</p>
+    ${o.date_note && html`<p class="meta" style="color:var(--warn)">⚠ ${o.date_note}</p>`}
+    ${o.poster_id ? html`<a href="#/posters">Poster planned →</a>` : me.role === 'admin' && html`<button class="btn sm" onClick=${() => plan(o)}>Plan this poster</button>`}
+   </div>`)}</div>`}
+  ${open && html`<${Modal} title=${open.occasion} onClose=${() => setOpen(null)}>
+    <p class="meta">${CLIENT_NAME[open.client_id]} · ${fmtDate(open.day)} · ${bs(open.day)} · ${KIND[open.kind] || open.kind}${open.priority === 1 ? ' · ★ key date' : ''}</p>
+    <p>${open.idea}</p>${open.date_note && html`<p class="meta" style="color:var(--warn)">⚠ ${open.date_note}</p>`}
+    <div class="row" style="margin-top:14px"><span class="sp"></span>${open.poster_id ? html`<a class="btn" href="#/posters">See poster</a>` : me.role === 'admin' && html`<button class="btn pri" onClick=${() => plan(open)}>Plan this poster</button>`}</div>
+  <//>`}`;
 }
 
 /* ------------------------------------------------ change requests */
@@ -613,7 +644,7 @@ function App() {
   const nav = [['', 'Today', 'today'], ['queue', 'Review queue', 'queue'], ['videos', 'Videos', 'videos'], ['posters', 'Daily posters', 'posters'], ['calendar', 'Calendar', 'calendar'], ['requests', 'Change requests', 'requests'], ...(me.role === 'admin' ? [['team', 'Team', 'team']] : [])];
   let body;
   if (page === 'videos' && parts[1]) body = html`<${VideoDetail} id=${parts[1]} me=${me} key=${parts[1]}/>`;
-  else body = { '': html`<${Dashboard} client=${client} me=${me}/>`, queue: html`<${Queue} client=${client}/>`, videos: html`<${Library} client=${client}/>`, posters: html`<${Posters} client=${client} me=${me}/>`, calendar: html`<${Calendar} client=${client}/>`, requests: html`<${Requests} client=${client} me=${me}/>`, team: html`<${Team} me=${me}/>` }[page] || html`<p class="empty">Page not found.</p>`;
+  else body = { '': html`<${Dashboard} client=${client} me=${me}/>`, queue: html`<${Queue} client=${client}/>`, videos: html`<${Library} client=${client}/>`, posters: html`<${Posters} client=${client} me=${me}/>`, calendar: html`<${Calendar} client=${client} me=${me}/>`, requests: html`<${Requests} client=${client} me=${me}/>`, team: html`<${Team} me=${me}/>` }[page] || html`<p class="empty">Page not found.</p>`;
   const showChips = !(page === 'videos' && parts[1]) && page !== 'team';
   return html`<div class="shell">
     <nav class=${'side' + (menu ? ' open' : '')}>

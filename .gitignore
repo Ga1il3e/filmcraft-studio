@@ -1,3 +1,5 @@
 node_modules/
 dist/app.js
 __pycache__/
+posters/out/
+work/

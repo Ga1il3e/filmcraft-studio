@@ -1,0 +1,24 @@
+[
+ {"client": "APL", "date": "2026-12-01", "type": "event", "slug": "world-aids-day",
+  "occasion": "विश्व एड्स दिवस · World AIDS Day", "kicker": "विश्व एड्स दिवस",
+  "headline": "HIV छ कि छैन, थाहा पाउने एउटै उपाय: [जाँच]",
+  "sub": "धेरैजसो मानिसमा सुरुमा कुनै लक्षण देखिँदैन।",
+  "points": ["सानो रगत नमुनाबाट जाँच हुन्छ", "समयमै थाहा पाए उपचारले लामो र स्वस्थ जीवन सम्भव छ", "कुन जाँच चाहिन्छ, डाक्टरसँग सल्लाह लिनुहोस्"],
+  "source": "WHO, HIV fact sheet", "icon": "drop",
+  "notes": "Confirm with APL: HIV test offered, and how results are kept confidential."},
+ {"client": "Pokhara-Gastro", "date": "2026-12-01", "type": "myth_fact", "slug": "fatty-liver-myths",
+  "headline": "कलेजोमा [बोसो]: के साँचो, के भ्रम?",
+  "pairs": [
+   {"myth": "रक्सी नपिउनेलाई कलेजोमा बोसो लाग्दैन।", "fact": "रक्सी नपिउनेलाई पनि लाग्न सक्छ: मोटोपना, सुगर र कोलेस्ट्रोल मुख्य कारण हुन्।"},
+   {"myth": "कलेजो बिग्रिए सुरुमै दुख्छ।", "fact": "सुरुमा प्रायः लक्षण हुँदैन। जाँचबाट मात्र थाहा हुन्छ।"}],
+  "source": "AASLD: MASLD (fatty liver) guidance", "icon": "liver"},
+ {"client": "Kesar-Medispa", "date": "2026-12-01", "type": "did_you_know", "slug": "winter-shower",
+  "headline": "जाडोमा लामो [तातो पानी] छालाको दुस्मन",
+  "stat": "५–१० मिनेट", "stat_caption": "मनतातो पानीमा छोटो नुहाइले छालाको प्राकृतिक तेल जोगिन्छ।",
+  "points": ["नुहाएपछि छाला ओसिलै हुँदा moisturizer लगाउनुहोस्", "ओठका लागि lip balm दिनमा पटक–पटक", "चिलाउने वा फुट्ने बढे dermatologist सँग परामर्श"],
+  "source": "American Academy of Dermatology (AAD)", "icon": "skin"},
+ {"client": "Gandaki-Health-Care", "date": "2026-12-01", "type": "tips", "slug": "winter-elderly",
+  "headline": "जाडोमा [ज्येष्ठ नागरिक]को ख्याल",
+  "points": ["बन्द कोठामा कोइला वा ग्यास हिटर नबाल्नुहोस्, हावा आउजाउ गराउनुहोस्", "न्यानो लुगा, विशेष गरी टाउको, हात र खुट्टा", "तिर्खा नलागे पनि पानी पिउनुहोस्", "उच्च रक्तचाप वा सुगर भए नियमित जाँच गराउनुहोस्"],
+  "icon": "heart"}
+]
