@@ -43,19 +43,28 @@ const Chips = ({ value, onChange }) => html`<div class="chips">${CLIENTS.map(([i
 
 /* ------------------------------------------------ login */
 function Login() {
-  const [email, setEmail] = useState(''); const [sent, setSent] = useState(false); const [err, setErr] = useState('');
+  const [mode, setMode] = useState('in'); const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [note, setNote] = useState('');
   async function go(e) {
-    e.preventDefault(); setErr('');
+    e.preventDefault(); setErr(''); setNote('');
     if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Enter a valid email address');
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
-    error ? setErr(error.message) : setSent(true);
+    if (pw.length < 8) return setErr('Password needs at least 8 characters');
+    setBusy(true);
+    const { data, error } = mode === 'in'
+      ? await sb.auth.signInWithPassword({ email: email.trim(), password: pw })
+      : await sb.auth.signUp({ email: email.trim(), password: pw });
+    setBusy(false);
+    if (error) return setErr(error.message === 'Invalid login credentials' ? 'Wrong email or password. First time here? Choose "Create account".' : error.message);
+    if (mode === 'up' && !data.session) setNote('Account created. Email confirmation is switched on in Supabase, so confirm from your inbox, or ask the admin to switch it off.');
   }
-  return html`<div class="center"><form class="card" onSubmit=${go}>
+  return html`<div class="center"><form class="card" onSubmit=${go} noValidate>
     <h2>FilmCraft Studio</h2><p class="sub">Internal review and approval for clinic videos and posters.</p>
-    ${sent ? html`<p>Check <b>${email}</b> for the sign-in link. You can close this tab.</p>` : html`
-    <label for="em">Work email</label><input id="em" type="email" value=${email} onInput=${e => setEmail(e.target.value)} autocomplete="email"/>
-    ${err && html`<p style="color:var(--bad);font-size:14px">${err}</p>`}
-    <p><button class="btn pri" style="width:100%">Send sign-in link</button></p>`}
+    <div class="tabs">${[['in', 'Sign in'], ['up', 'Create account']].map(([k, n]) => html`<button type="button" class=${mode === k ? 'on' : ''} onClick=${() => { setMode(k); setErr(''); }}>${n}</button>`)}</div>
+    <label for="em">Email</label><input id="em" type="email" value=${email} onInput=${e => setEmail(e.target.value)} autocomplete="email"/>
+    <label for="pw">Password</label><input id="pw" type="password" value=${pw} onInput=${e => setPw(e.target.value)} autocomplete=${mode === 'in' ? 'current-password' : 'new-password'}/>
+    ${mode === 'up' && html`<p class="meta">Use the email an admin invited. Other emails can create an account but see nothing.</p>`}
+    ${err && html`<p style="color:var(--bad);font-size:14px">${err}</p>`}${note && html`<p style="font-size:14px">${note}</p>`}
+    <p><button class="btn pri" style="width:100%" disabled=${busy}>${busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : 'Create account'}</button></p>
   </form></div>`;
 }
 
