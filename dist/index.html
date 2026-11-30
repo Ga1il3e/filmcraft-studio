@@ -82,7 +82,7 @@ textarea{min-height:200px;resize:vertical;line-height:1.65}label{font-size:14px;
 :focus-visible{outline:3px solid #8fd06a;outline-offset:2px}
 .detail{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:26px;align-items:start}
 .detail .card+.card{margin-top:20px}
-.player{background:#0b1d1a;border-radius:28px;overflow:hidden;aspect-ratio:9/16;display:grid;place-items:center;color:#9cc;font-size:14px;text-align:center;box-shadow:var(--shadow)}
+.player{position:relative;background:#0b1d1a;border-radius:28px;overflow:hidden;aspect-ratio:9/16;display:grid;place-items:center;color:#9cc;font-size:14px;text-align:center;box-shadow:var(--shadow)}
 .player.wide{aspect-ratio:16/9}.player iframe,.player img{width:100%;height:100%;border:0;object-fit:contain}
 .files button{display:flex;width:100%;gap:8px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;cursor:pointer}
 .files button.on{color:var(--acc);font-weight:700}
@@ -153,6 +153,9 @@ main>*{animation:rise .35s ease both}.card,.list-row{animation:rise .4s ease bot
  nav.side.open{transform:none}.menu{display:inline-flex}.detail{grid-template-columns:1fr}.player{width:min(100%,340px);margin:auto}.theme{width:48px;height:48px;top:20px}}
 @media(max-width:600px){.card{padding:20px;border-radius:26px}.cal .d{min-height:64px;padding:4px}.cal .it{font-size:10px}table.stack thead{display:none}table.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}table.stack td{border:0;padding:2px 0}}
 @media(prefers-reduced-motion:reduce){nav.side{transition:none}.vc{transition:none}}
+.player video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:inherit}
+.revtag{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;
+  letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -209,7 +212,9 @@ main>*{animation:rise .35s ease both}.card,.list-row{animation:rise .4s ease bot
 `),_=document.createElement("a");_.href=URL.createObjectURL(new Blob(["\uFEFF"+h],{type:"text/csv"})),_.download="filmcraft-videos.csv",_.click()}}>Export CSV</button></div>
    <div class="card" style="padding:0 8px"><table class="stack"><thead><tr><th>Video</th><th>Client</th><th>Status</th><th>Version</th><th>Length</th><th>Post</th></tr></thead><tbody>
    ${c.map(d=>p`<tr class="click" onClick=${()=>location.hash="/videos/"+d.id}><td><div class="tcell"><${os} id=${o.th[d.id]} client=${d.client_id} size="m"/><div><b>${d.title}</b><div class="meta">${d.folder}</div></div></div></td><td>${K[d.client_id]}</td><td><${ie} s=${d.status}/></td><td>${d.current_version||"\u2014"}</td><td>${De(d.length_s)}</td><td>${U(d.suggested_post_date)}</td></tr>`)}
-   </tbody></table></div>`}function to({d:s,cover:e}){if(!s)return p`<div class="player">No file</div>`;let t=/16x9|1920x1080/i.test(s.file_name);if(!s.drive_file_id)return p`<div class=${"player"+(t?" wide":"")} style=${s.thumb_url?`background:#000 center/contain no-repeat url(${JSON.stringify(s.thumb_url)})`:""}><div style="padding:20px;background:rgba(0,0,0,.55);border-radius:10px">Not in Drive yet<div class="mono" style="margin-top:8px;color:#bbb">${s.drive_path}</div></div></div>`;let r=/\.(png|jpe?g|webp)$/i.test(s.file_name);return p`<div class=${"player"+(t?" wide":"")}>${r?p`<img src=${"https://drive.google.com/thumbnail?id="+encodeURIComponent(s.drive_file_id)+"&sz=w1200"} alt=${s.file_name}/>`:p`<iframe src=${"https://drive.google.com/file/d/"+encodeURIComponent(s.drive_file_id)+"/preview"} allow="autoplay" allowfullscreen title=${s.file_name}></iframe>`}</div>`}function so({cap:s,platform:e,admin:t,onSaved:r}){let a={body:"",hashtags:"",first_comment:"",cover_text:""},[i,n]=S({...a,...s||{}});N(()=>n({...a,...s||{}}),[s?.id,s?.updated_at,e]);let o=_=>u=>n({...i,[_]:u.target.value}),l=["body","hashtags","first_comment","cover_text"].some(_=>(i[_]||"")!==((s||{})[_]||""));async function c(){let _={body:i.body,hashtags:i.hashtags,first_comment:i.first_comment||null,cover_text:i.cover_text||null};s?.id?await k(w.from("captions").update(_).eq("id",s.id)):await k(w.from("captions").insert({..._,video_id:i.video_id,platform:e})),D("Caption saved"),r()}let d=(i.body||"")+(i.hashtags?`
+   </tbody></table></div>`}function to({d:s,cover:e,preview:t}){if(!s)return p`<div class="player">No file</div>`;let r=/16x9|1920x1080/i.test(s.file_name),a=t||s.preview_url;if(a)return p`<div class=${"player"+(r?" wide":"")}>
+    <video src=${a} poster=${s.thumb_url||""} controls playsinline preload="metadata"></video>
+    <span class="revtag">review copy</span></div>`;if(!s.drive_file_id)return p`<div class=${"player"+(r?" wide":"")} style=${s.thumb_url?`background:#000 center/contain no-repeat url(${JSON.stringify(s.thumb_url)})`:""}><div style="padding:20px;background:rgba(0,0,0,.55);border-radius:10px">Not uploaded yet<div class="mono" style="margin-top:8px;color:#bbb">${s.drive_path}</div></div></div>`;let i=/\.(png|jpe?g|webp)$/i.test(s.file_name);return p`<div class=${"player"+(r?" wide":"")}>${i?p`<img src=${"https://drive.google.com/thumbnail?id="+encodeURIComponent(s.drive_file_id)+"&sz=w1200"} alt=${s.file_name}/>`:p`<iframe src=${"https://drive.google.com/file/d/"+encodeURIComponent(s.drive_file_id)+"/preview"} allow="autoplay" allowfullscreen title=${s.file_name}></iframe>`}</div>`}function so({cap:s,platform:e,admin:t,onSaved:r}){let a={body:"",hashtags:"",first_comment:"",cover_text:""},[i,n]=S({...a,...s||{}});N(()=>n({...a,...s||{}}),[s?.id,s?.updated_at,e]);let o=_=>u=>n({...i,[_]:u.target.value}),l=["body","hashtags","first_comment","cover_text"].some(_=>(i[_]||"")!==((s||{})[_]||""));async function c(){let _={body:i.body,hashtags:i.hashtags,first_comment:i.first_comment||null,cover_text:i.cover_text||null};s?.id?await k(w.from("captions").update(_).eq("id",s.id)):await k(w.from("captions").insert({..._,video_id:i.video_id,platform:e})),D("Caption saved"),r()}let d=(i.body||"")+(i.hashtags?`
 
 `+i.hashtags:""),h=(i.body||"").split(`
 `)[0];return p`<div>
@@ -250,7 +255,7 @@ main>*{animation:rise .35s ease both}.card,.list-row{animation:rise .4s ease bot
   </div>
   <div class="detail">
    <div>
-    <${to} d=${y}/>
+    <${to} d=${y} preview=${y&&y.kind==="master"?g.preview_url:null}/>
     ${y?.drive_file_id&&p`<p class="meta" style="text-align:center"><a href=${"https://drive.google.com/file/d/"+y.drive_file_id+"/view"} target="_blank" rel="noopener">Open in Drive</a></p>`}
     <div class="files card" style="margin-top:10px;padding:6px 12px">
      ${r.dl.length?r.dl.map(m=>p`<div class="row" style="gap:4px"><button class=${"sp"+(y&&m.id===y.id?" on":"")} onClick=${()=>n(m.id)}>

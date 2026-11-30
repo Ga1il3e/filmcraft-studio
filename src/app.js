@@ -226,10 +226,16 @@ function Library({ client }) {
 }
 
 /* ------------------------------------------------ media */
-function Media({ d, cover }) {
+function Media({ d, cover, preview }) {
   if (!d) return html`<div class="player">No file</div>`;
   const wide = /16x9|1920x1080/i.test(d.file_name);
-  if (!d.drive_file_id) return html`<div class=${'player' + (wide ? ' wide' : '')} style=${d.thumb_url ? `background:#000 center/contain no-repeat url(${JSON.stringify(d.thumb_url)})` : ''}><div style="padding:20px;background:rgba(0,0,0,.55);border-radius:10px">Not in Drive yet<div class="mono" style="margin-top:8px;color:#bbb">${d.drive_path}</div></div></div>`;
+  // The review copy lives in Supabase Storage, so it plays for everyone, signed
+  // into the Drive account or not. Drive is only the archive.
+  const rev = preview || d.preview_url;
+  if (rev) return html`<div class=${'player' + (wide ? ' wide' : '')}>
+    <video src=${rev} poster=${d.thumb_url || ''} controls playsinline preload="metadata"></video>
+    <span class="revtag">review copy</span></div>`;
+  if (!d.drive_file_id) return html`<div class=${'player' + (wide ? ' wide' : '')} style=${d.thumb_url ? `background:#000 center/contain no-repeat url(${JSON.stringify(d.thumb_url)})` : ''}><div style="padding:20px;background:rgba(0,0,0,.55);border-radius:10px">Not uploaded yet<div class="mono" style="margin-top:8px;color:#bbb">${d.drive_path}</div></div></div>`;
   const img = /\.(png|jpe?g|webp)$/i.test(d.file_name);
   return html`<div class=${'player' + (wide ? ' wide' : '')}>${img
     ? html`<img src=${'https://drive.google.com/thumbnail?id=' + encodeURIComponent(d.drive_file_id) + '&sz=w1200'} alt=${d.file_name}/>`
@@ -362,7 +368,7 @@ function VideoDetail({ id, me }) {
   </div>
   <div class="detail">
    <div>
-    <${Media} d=${cur}/>
+    <${Media} d=${cur} preview=${cur && cur.kind === 'master' ? v.preview_url : null}/>
     ${cur?.drive_file_id && html`<p class="meta" style="text-align:center"><a href=${'https://drive.google.com/file/d/' + cur.drive_file_id + '/view'} target="_blank" rel="noopener">Open in Drive</a></p>`}
     <div class="files card" style="margin-top:10px;padding:6px 12px">
      ${d.dl.length ? d.dl.map(x => html`<div class="row" style="gap:4px"><button class=${'sp' + (cur && x.id === cur.id ? ' on' : '')} onClick=${() => setSel(x.id)}>

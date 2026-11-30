@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+r"""FilmCraft media sync: puts images where the app can actually show them.
+
+The app can only display a Google Drive file if the person looking is signed into the
+Drive account that owns it. So every image the app shows - video thumbnails, poster
+feed/story images, AI assets - is also uploaded to Supabase Storage (bucket "media",
+public URLs), and the app prefers those. Drive stays the archive.
+
+  python media_sync.py            # upload whatever is waiting, then update the rows
+  python media_sync.py --thumbs   # also make missing video thumbnails with ffmpeg
+
+What it uploads:
+  _assets\upload\poster_<poster id>_feed.png    -> posters.feed_url
+  _assets\upload\poster_<poster id>_story.png   -> posters.story_url
+  _assets\upload\thumb_<video id>.jpg           -> videos.thumb_url
+  _assets\upload\prev_<video id>.mp4            -> videos.preview_url (720p review copy)
+  _assets\<Client>\Assets\<job id>.<ext>        -> asset_jobs.result_url
+  <Drive>\<Client>\Posters\*.png                -> posters.feed_url / story_url (by file name)
+Uploaded files move to _assets\_uploaded\ so a second run does not repeat them.
+
+Settings: the same sync.env as filmcraft_sync.py.
+"""
+import argparse, base64, json, mimetypes, os, re, shutil, subprocess, sys, urllib.request, urllib.error
+from pathlib import Path
+
+BUCKET = "media"
+
+
+def load_env():
+    env = {}
+    here = Path(__file__).resolve().parent
+    for p in [here / ".secrets" / "sync.env", Path.home() / ".filmcraft" / "sync.env",
+              Path.home() / ".config" / "filmcraft" / "sync.env"]:
+        if p.exists():
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if "=" in line and not line.strip().startswith("#"):
+                    k, v = line.split("=", 1); env.setdefault(k.strip(), v.strip().strip('"'))
+    for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "FILMCRAFT_PROJECTS", "FILMCRAFT_DRIVE"):
+        if os.environ.get(k): env[k] = os.environ[k]
+    for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
+        if not env.get(k): sys.exit(f"{k} missing in _tools\\.secrets\\sync.env")
+    return env
+
+
+def req(url, method="GET", data=None, headers=None, timeout=180):
+    r = urllib.request.Request(url, data=data, method=method, headers=headers or {})
+    try:
+        with urllib.request.urlopen(r, timeout=timeout) as resp:
+            b = resp.read()
+            return json.loads(b) if b and resp.headers.get("content-type", "").startswith("application/json") else b
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{method} {url.split('?')[0]} -> {e.code}: {e.read().decode('utf-8','ignore')[:400]}")
+
+
+class DB:
+    def __init__(self, env):
+        self.url = env["SUPABASE_URL"].rstrip("/"); self.key = env["SUPABASE_SERVICE_KEY"]
+        self.h = {"apikey": self.key, "Content-Type": "application/json"}
+        if not self.key.startswith("sb_"): self.h["Authorization"] = "Bearer " + self.key
+
+    def patch(self, table, row_id, body):
+        return req(f"{self.url}/rest/v1/{table}?id=eq.{row_id}", "PATCH",
+                   json.dumps(body).encode(), {**self.h, "Prefer": "return=minimal"})
+
+    def upload(self, path: Path, key: str):
+        ct = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        body = path.read_bytes()
+        h = {**self.h, "Content-Type": ct, "x-upsert": "true"}
+        try:
+            req(f"{self.url}/storage/v1/object/{BUCKET}/{key}", "POST", body, h)
+        except RuntimeError as e:
+            # new-style sb_ keys want the apikey header alone for REST but Storage
+            # may still ask for a bearer token; try that before giving up.
+            if "401" not in str(e) and "403" not in str(e): raise
+            h2 = {**h, "Authorization": "Bearer " + self.key}
+            req(f"{self.url}/storage/v1/object/{BUCKET}/{key}", "POST", body, h2)
+        return f"{self.url}/storage/v1/object/public/{BUCKET}/{key}"
+
+
+def retire(f: Path, root: Path):
+    done = root / "_uploaded"; done.mkdir(parents=True, exist_ok=True)
+    try: f.replace(done / f.name)
+    except OSError: pass
+
+
+def make_thumbs(projects: Path, out: Path, db, rows):
+    """One JPEG per video, a quarter of the way in, from the finished master."""
+    made = 0
+    for v in rows:
+        dest = out / f"thumb_{v['id']}.jpg"
+        if dest.exists() or v.get("thumb_url"): continue
+        folder = projects / v["client_id"] / v["folder"] / "04-final"
+        vids = sorted([p for p in folder.glob("*.mp4")], key=lambda p: p.stat().st_size, reverse=True) if folder.is_dir() else []
+        if not vids: continue
+        src = vids[0]
+        try:
+            dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                        "-of", "csv=p=0", str(src)], capture_output=True, text=True).stdout.strip() or 8)
+        except Exception:
+            dur = 8.0
+        ss = max(1, int(dur / 4))
+        out.mkdir(parents=True, exist_ok=True)
+        r = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(ss), "-i", str(src), "-frames:v", "1",
+                            "-vf", "scale=640:-2", "-q:v", "4", "-y", str(dest)], capture_output=True)
+        if r.returncode == 0: made += 1
+        else: print("  thumbnail failed:", src.name)
+    if made: print(f"thumbnails made: {made}")
+
+
+def make_previews(projects: Path, out: Path, rows, cap_mb=28):
+    """A small 720p H.264 copy of each master, just good enough to review and approve."""
+    made = 0
+    for v in rows:
+        dest = out / f"prev_{v['id']}.mp4"
+        if dest.exists() or v.get("preview_url"): continue
+        folder = projects / v["client_id"] / v["folder"] / "04-final"
+        vids = sorted(folder.glob("*.mp4"), key=lambda p: p.stat().st_size, reverse=True) if folder.is_dir() else []
+        if not vids: continue
+        out.mkdir(parents=True, exist_ok=True)
+        r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(vids[0]),
+                            "-vf", "scale='min(720,iw)':-2", "-c:v", "libx264", "-preset", "veryfast",
+                            "-crf", "30", "-maxrate", "1200k", "-bufsize", "2400k",
+                            "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
+                            "-y", str(dest)], capture_output=True)
+        if r.returncode != 0:
+            print("  preview failed:", vids[0].name); dest.unlink(missing_ok=True); continue
+        mb = dest.stat().st_size / 1e6
+        if mb > cap_mb:
+            print(f"  preview too big ({mb:.0f} MB), skipping {vids[0].name}"); dest.unlink(missing_ok=True); continue
+        made += 1
+    if made: print(f"previews made: {made}")
+
+
+def drain_inbox(db):
+    """Files a cloud session left in media_inbox: rebuild, upload, patch, delete."""
+    import tempfile
+    rows = req(f"{db.url}/rest/v1/media_inbox?select=id,chunk,chunks,target,target_id,field,file_name,mime,data"
+               f"&order=id,chunk&limit=400", headers=db.h) or []
+    if not rows: return 0
+    byid = {}
+    for r in rows: byid.setdefault(r["id"], []).append(r)
+    done = 0
+    for mid, parts in byid.items():
+        parts.sort(key=lambda r: r["chunk"])
+        if len(parts) != parts[0]["chunks"]:
+            continue                       # still being written, leave it for the next run
+        p0 = parts[0]
+        raw = base64.b64decode("".join(x["data"] for x in parts))
+        tmp = Path(tempfile.gettempdir()) / p0["file_name"]
+        tmp.write_bytes(raw)
+        key = f'{p0["target"]}/{p0["target_id"]}-{p0["field"]}{Path(p0["file_name"]).suffix}'
+        url = db.upload(tmp, key)
+        db.patch(p0["target"], p0["target_id"], {p0["field"]: url})
+        req(f"{db.url}/rest/v1/media_inbox?id=eq.{mid}", "DELETE", None, {**db.h, "Prefer": "return=minimal"})
+        tmp.unlink(missing_ok=True)
+        done += 1
+        print(f'inbox {p0["target"]} {str(p0["target_id"])[:8]} {p0["field"]} ({len(raw)//1024} KB)')
+    return done
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--thumbs", action="store_true", help="make missing video thumbnails with ffmpeg first")
+    ap.add_argument("--previews", action="store_true",
+                    help="also make 720p review copies so the app can play them without Drive")
+    ap.add_argument("--max-preview-mb", type=int, default=28)
+    a = ap.parse_args()
+    env = load_env(); db = DB(env)
+    projects = Path(env.get("FILMCRAFT_PROJECTS") or Path(__file__).resolve().parent.parent)
+    assets = projects / "_assets"; up = assets / "upload"; up.mkdir(parents=True, exist_ok=True)
+
+    if a.thumbs:
+        rows = req(f"{db.url}/rest/v1/videos?select=id,client_id,folder,thumb_url", headers=db.h) or []
+        if not shutil.which("ffmpeg"): print("ffmpeg not on PATH, skipping thumbnails")
+        else: make_thumbs(projects, up, db, rows)
+    if a.previews:
+        rows = req(f"{db.url}/rest/v1/videos?select=id,client_id,folder,preview_url", headers=db.h) or []
+        if not shutil.which("ffmpeg"): print("ffmpeg not on PATH, skipping previews")
+        else: make_previews(projects, up, rows, a.max_preview_mb)
+
+    n = 0
+    # posters and video thumbnails staged in _assets\upload
+    for f in sorted(up.glob("*")):
+        if not f.is_file(): continue
+        m = re.match(r"poster_([0-9a-f-]{36})_(feed|story)\.png$", f.name, re.I)
+        if m:
+            pid, size = m.group(1), m.group(2)
+            url = db.upload(f, f"posters/{pid}-{size}.png")
+            db.patch("posters", pid, {f"{size}_url": url}); retire(f, assets); n += 1
+            print(f"poster {pid[:8]} {size}"); continue
+        m = re.match(r"prev_([0-9a-f-]{36})\.mp4$", f.name, re.I)
+        if m:
+            vid = m.group(1)
+            url = db.upload(f, f"previews/{vid}.mp4")
+            db.patch("videos", vid, {"preview_url": url}); retire(f, assets); n += 1
+            print(f"preview {vid[:8]} ({f.stat().st_size//1_000_000} MB)"); continue
+        m = re.match(r"thumb_([0-9a-f-]{36})\.jpg$", f.name, re.I)
+        if m:
+            vid = m.group(1)
+            url = db.upload(f, f"thumbs/{vid}.jpg")
+            db.patch("videos", vid, {"thumb_url": url}); retire(f, assets); n += 1
+            print(f"thumbnail {vid[:8]}"); continue
+
+    # AI assets the worker staged while Drive was not mounted
+    for f in sorted(assets.glob("*/Assets/*")):
+        if not f.is_file(): continue
+        jid = f.stem
+        if not re.fullmatch(r"[0-9a-f-]{36}", jid, re.I): continue
+        try:
+            rows = req(f"{db.url}/rest/v1/asset_jobs?id=eq.{jid}&select=id,result_url", headers=db.h) or []
+        except RuntimeError as e:
+            print(" ", e); continue
+        if not rows or rows[0].get("result_url"): continue
+        url = db.upload(f, f"assets/{f.name}")
+        db.patch("asset_jobs", jid, {"result_url": url}); n += 1
+        print(f"asset {jid[:8]}")
+
+    # posters sitting in the Drive library (once Drive for desktop is mirrored)
+    drive = env.get("FILMCRAFT_DRIVE")
+    try: mounted = bool(drive) and Path(drive).is_dir()
+    except OSError: mounted = False
+    if mounted:
+        try:
+            posters = req(f"{db.url}/rest/v1/posters?select=id,client_id,feed_file_name,story_file_name,feed_url,story_url",
+                          headers=db.h) or []
+        except RuntimeError as e:
+            posters = []; print(" ", e)
+        by_name = {}
+        for p in posters:
+            for size in ("feed", "story"):
+                nm = p.get(f"{size}_file_name")
+                if nm and not p.get(f"{size}_url"): by_name[nm] = (p["id"], size)
+        for f in Path(drive).glob("*/Posters/*.png"):
+            hit = by_name.get(f.name)
+            if not hit: continue
+            pid, size = hit
+            url = db.upload(f, f"posters/{pid}-{size}.png")
+            db.patch("posters", pid, {f"{size}_url": url}); n += 1
+            print(f"poster {pid[:8]} {size} (from Drive)")
+
+    n += drain_inbox(db)
+    print(f"media: {n} file(s) uploaded" if n else "media: nothing new to upload")
+
+
+if __name__ == "__main__":
+    main()
