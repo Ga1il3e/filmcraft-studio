@@ -301,8 +301,51 @@ function Queue({ client }) {
   return html`<h2>Review queue</h2><p class="sub">${d.videos.length} videos waiting for a decision.</p>
    ${d.videos.length ? html`<div class="grid">${d.videos.map(v => html`<${VideoCard} v=${v} holds=${d.hc[v.id] || 0} thumb=${d.th[v.id]}/>`)}</div>` : html`<p class="empty">Nothing to review.</p>`}`;
 }
+/* A video can be started from the app - on a phone, on the way to a clinic.
+   The row lands with scaffold_pending set and a provisional folder; the next
+   sync on whichever machine holds the archive creates the real folder (the
+   running number has to come from the disk, not from here, because a folder
+   made by hand would not be in the database) and patches the row. */
+const FORMATS = {
+  'APL': ['A · Know Your Test', 'B · Package or offer', 'C · Inside APL', 'D · Greeting'],
+  'Pokhara-Gastro': ['A · Doctor talk', 'B · Narrated explainer', 'C · What to expect', 'D · Greeting'],
+  'Kesar-Medispa': ['A · Treatment spotlight', 'B · Offer', 'C · Doctor intro', 'D · Inside Kesar', 'E · Greeting'],
+  'Gandaki-Health-Care': ['A · Visiting doctor', 'B · Doctor talk', 'C · Condition explainer', 'D · Greeting'],
+};
+function NewVideo({ client, onClose, onDone }) {
+  const [v, setV] = useState({ client_id: client || 'APL', title: '', format: '', length_s: 60,
+    suggested_post_date: '', summary: '', real_voice: false });
+  const set = (k, x) => setV({ ...v, [k]: x });
+  const [create, busy] = useAction(async () => {
+    const title = v.title.trim();
+    if (!title) return toast('Give it a title', true);
+    const slug = (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'video').slice(0, 48);
+    const rand = Math.random().toString(36).slice(2, 6);
+    const row = await q(sb.from('videos').insert({
+      client_id: v.client_id, title, format: v.format || null,
+      length_s: v.length_s ? +v.length_s : null, summary: v.summary.trim() || null,
+      suggested_post_date: v.suggested_post_date || null, real_voice: v.real_voice,
+      status: 'concept', concept_date: iso(new Date()),
+      folder: `pending/${slug}-${rand}`, scaffold_pending: true }).select().single());
+    toast('Started. The folder appears on the archive machine within the hour.');
+    onDone(row);
+  });
+  const fmts = FORMATS[v.client_id] || [];
+  return html`<${Modal} title="New video" onClose=${onClose}>
+    <div class="row"><div class="sp"><label>Clinic</label><select value=${v.client_id} onChange=${e => setV({ ...v, client_id: e.target.value, format: '' })}>${CLIENTS.slice(1).map(([id, nm]) => html`<option value=${id}>${nm}</option>`)}</select></div>
+     <div class="sp"><label>Format</label><select value=${v.format} onChange=${e => set('format', e.target.value)}><option value="">—</option>${fmts.map(f => html`<option value=${f}>${f}</option>`)}</select></div></div>
+    <label>Title</label><input value=${v.title} placeholder="Gastritis vs ulcer" onInput=${e => set('title', e.target.value)}/>
+    <div class="row"><div class="sp"><label>Length (seconds)</label><input type="number" min="5" max="600" value=${v.length_s} onInput=${e => set('length_s', e.target.value)}/></div>
+     <div class="sp"><label>Target post date</label><input type="date" value=${v.suggested_post_date} onInput=${e => set('suggested_post_date', e.target.value)}/></div></div>
+    <label>In one line</label><textarea style="min-height:70px" value=${v.summary} placeholder="What this film is for, in a sentence." onInput=${e => set('summary', e.target.value)}></textarea>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink)"><input type="checkbox" style="width:18px" checked=${v.real_voice} onChange=${e => set('real_voice', e.target.checked)}/> A doctor or staff member speaks in their own words</label>
+    <p class="meta" style="margin:10px 0 0">${v.real_voice ? 'The folder will include 03-build/script.txt and terms.txt, which must be filled before any transcription.' : 'Creates the archive folder (01-concept … 05-versions) and a CHECKPOINT.md, and logs the concept in progress.json.'}</p>
+    <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" disabled=${busy} onClick=${create}>${busy ? 'Starting…' : 'Start video'}</button></div><//>`;
+}
+
 function Library({ client }) {
   const [term, setTerm] = useState(''); const [st, setSt] = useState(''); const [arch, setArch] = useState(false);
+  const [nw, setNw] = useState(false);
   const [page, setPage] = useState(0); const PER = 60;
   useEffect(() => setPage(0), [client]);
   const [d0, reloadLib, libErr] = useData(async () => {
@@ -317,17 +360,20 @@ function Library({ client }) {
   if (!d) return html`<h2>Videos</h2><${Skel} n=${6} h=${64}/>`;
   const rows = d.filter(v => (arch || v.status !== 'archived') && (!st || v.status === st) && (!term || (v.title + ' ' + v.folder).toLowerCase().includes(term.toLowerCase())));
   const more = d0.count > d.length;
-  return html`<h2>Videos</h2><p class="sub">${rows.length} shown${d0.count > d.length ? ` · ${d0.count} in total` : ''}.</p>
+  const waiting = d.filter(v => v.scaffold_pending).length;
+  return html`<div class="row"><h2 class="sp">Videos</h2><button class="btn pri" onClick=${() => setNw(true)}>New video</button></div>
+   <p class="sub">${rows.length} shown${d0.count > d.length ? ` · ${d0.count} in total` : ''}.${waiting ? ` ${waiting} waiting for its folder to be made on the archive machine.` : ''}</p>
    <div class="row" style="margin-bottom:12px"><input style="max-width:280px" placeholder="Search title or folder" value=${term} onInput=${e => setTerm(e.target.value)}/>
     <select style="max-width:200px" value=${st} onChange=${e => setSt(e.target.value)}><option value="">All statuses</option>${Object.entries(STATUS).slice(0, 9).map(([k, n]) => html`<option value=${k}>${n}</option>`)}</select>
     <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:18px" checked=${arch} onChange=${e => setArch(e.target.checked)}/> show archived</label><span class="sp"></span>
     <button class="btn sm" onClick=${() => { const esc = x => '"' + String(x ?? '').replace(/"/g, '""') + '"'; const csv = [['client', 'folder', 'title', 'status', 'version', 'length_s', 'post_date'].join(','), ...rows.map(v => [v.client_id, v.folder, v.title, v.status, v.current_version, v.length_s, v.suggested_post_date].map(esc).join(','))].join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'filmcraft-videos.csv'; a.click(); }}>Export CSV</button></div>
    <div class="card" style="padding:0 8px"><table class="stack"><thead><tr><th>Video</th><th>Client</th><th>Status</th><th>Version</th><th>Length</th><th>Post</th></tr></thead><tbody>
-   ${rows.map(v => html`<tr class="click" onClick=${() => location.hash = '/videos/' + v.id}><td><div class="tcell"><${Thumb} id=${d0.th[v.id]} client=${v.client_id} size="m"/><div><b>${v.title}</b><div class="meta">${v.folder}</div></div></div></td><td>${CLIENT_NAME[v.client_id]}</td><td><${St} s=${v.status}/></td><td>${v.current_version || '—'}</td><td>${fmtLen(v.length_s)}</td><td>${fmtDate(v.suggested_post_date)}</td></tr>`)}
+   ${rows.map(v => html`<tr class="click" onClick=${() => location.hash = '/videos/' + v.id}><td><div class="tcell"><${Thumb} id=${d0.th[v.id]} client=${v.client_id} size="m"/><div><b>${v.title}</b><div class="meta">${v.scaffold_pending ? 'folder not made yet' : v.folder}</div></div></div></td><td>${CLIENT_NAME[v.client_id]}</td><td><${St} s=${v.status}/></td><td>${v.current_version || '—'}</td><td>${fmtLen(v.length_s)}</td><td>${fmtDate(v.suggested_post_date)}</td></tr>`)}
    </tbody></table></div>
    ${!rows.length && html`<p class="empty">Nothing matches. Clear the search or the status filter.</p>`}
    ${more && html`<p style="text-align:center;margin-top:14px">
-     <button class="btn" onClick=${() => setPage(page + 1)}>Load ${Math.min(60, d0.count - d.length)} more</button></p>`}`;
+     <button class="btn" onClick=${() => setPage(page + 1)}>Load ${Math.min(60, d0.count - d.length)} more</button></p>`}
+   ${nw && html`<${NewVideo} client=${client} onClose=${() => setNw(false)} onDone=${() => { setNw(false); reloadLib(); }}/>`}`;
 }
 
 /* ------------------------------------------------ media */
