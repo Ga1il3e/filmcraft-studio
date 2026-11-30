@@ -658,7 +658,7 @@ function Posters({ client, me }) {
 /* ------------------------------------------------ AI jobs */
 function Jobs({ client, me }) {
   const admin = me.role === 'admin';
-  const [d, reload] = useData(async () => { let j = sb.from('asset_jobs').select('*,posters(headline,topic),videos(title)').order('created_at', { ascending: false }).limit(200); if (client) j = j.eq('client_id', client); return q(j); }, [client]);
+  const [d, reload] = useData(async () => { let j = sb.from('asset_jobs').select('*,posters!asset_jobs_poster_id_fkey(headline,topic),videos(title)').order('created_at', { ascending: false }).limit(200); if (client) j = j.eq('client_id', client); return q(j); }, [client]);
   const [f, setF] = useState(''); const [nw, setNw] = useState(null);
   if (!d) return html`<h2>AI studio</h2><${Skel} n=${4} h=${72}/>`;
   const rows = d.filter(j => !f || j.status === f);
