@@ -20,10 +20,16 @@ Uploaded files move to _assets\_uploaded\ so a second run does not repeat them.
 
 Settings: the same sync.env as filmcraft_sync.py.
 """
-import argparse, base64, json, mimetypes, os, re, shutil, subprocess, sys, urllib.request, urllib.error
+import argparse, base64, datetime, json, mimetypes, os, re, shutil, subprocess, sys, urllib.request, urllib.error
 from pathlib import Path
 
+import fcenv
+
 BUCKET = "media"
+
+
+def now_iso():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
 
 def load_env():
@@ -63,12 +69,22 @@ class DB:
                    json.dumps(body).encode(), {**self.h, "Prefer": "return=minimal"})
 
     def heartbeat(self, body):
-        """Let the app say whether this PC is still doing its job."""
-        req(f"{self.url}/rest/v1/settings?on_conflict=key", "POST",
-            json.dumps({"key": "sync_status", "value": body,
-                        "updated_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
-                        .isoformat(timespec="seconds")}).encode(),
+        """One row per machine, so the app can tell a quiet PC from a stopped one."""
+        req(f"{self.url}/rest/v1/workers?on_conflict=host", "POST",
+            json.dumps({**body, "at": now_iso()}).encode(),
             {**self.h, "Prefer": "resolution=merge-duplicates,return=minimal"})
+
+    def claim(self, mid, host):
+        """Take a relay-table file, unless another machine already has it.
+
+        Returns False when someone else holds a claim less than ten minutes
+        old; a worker that died mid-file therefore does not strand it."""
+        stale = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=10)).isoformat()
+        rows = req(f"{self.url}/rest/v1/media_inbox?id=eq.{mid}&chunk=eq.0"
+                   f"&or=(claimed_by.is.null,claimed_at.lt.{stale})", "PATCH",
+                   json.dumps({"claimed_by": host, "claimed_at": now_iso()}).encode(),
+                   {**self.h, "Prefer": "return=representation"})
+        return bool(rows)
 
     def upload(self, path: Path, key: str):
         ct = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
@@ -139,7 +155,7 @@ def make_previews(projects: Path, out: Path, rows, cap_mb=28):
     if made: print(f"previews made: {made}")
 
 
-def drain_inbox(db):
+def drain_inbox(db, host=None):
     """Files a cloud session left in media_inbox: rebuild, upload, patch, delete."""
     import tempfile
     rows = req(f"{db.url}/rest/v1/media_inbox?select=id,chunk,chunks,target,target_id,field,file_name,mime,data"
@@ -153,6 +169,8 @@ def drain_inbox(db):
         if len(parts) != parts[0]["chunks"]:
             continue                       # still being written, leave it for the next run
         p0 = parts[0]
+        if host and not db.claim(mid, host):
+            continue                       # another machine is already on it
         raw = base64.b64decode("".join(x["data"] for x in parts))
         tmp = Path(tempfile.gettempdir()) / p0["file_name"]
         tmp.write_bytes(raw)
@@ -174,7 +192,7 @@ def main():
     ap.add_argument("--max-preview-mb", type=int, default=28)
     a = ap.parse_args()
     env = load_env(); db = DB(env)
-    projects = Path(env.get("FILMCRAFT_PROJECTS") or Path(__file__).resolve().parent.parent)
+    projects = fcenv.find_projects(env.get("FILMCRAFT_PROJECTS"))
     assets = projects / "_assets"; up = assets / "upload"; up.mkdir(parents=True, exist_ok=True)
 
     if a.thumbs:
@@ -233,9 +251,8 @@ def main():
             print(f"  skipped asset {jid[:8]}: {type(e).__name__}: {e}")
 
     # posters sitting in the Drive library (once Drive for desktop is mirrored)
-    drive = env.get("FILMCRAFT_DRIVE")
-    try: mounted = bool(drive) and Path(drive).is_dir()
-    except OSError: mounted = False
+    drive = fcenv.find_drive(env.get("FILMCRAFT_DRIVE"))
+    mounted = drive is not None
     if mounted:
         try:
             posters = req(f"{db.url}/rest/v1/posters?select=id,client_id,feed_file_name,story_file_name,feed_url,story_url",
@@ -247,7 +264,7 @@ def main():
             for size in ("feed", "story"):
                 nm = p.get(f"{size}_file_name")
                 if nm and not p.get(f"{size}_url"): by_name[nm] = (p["id"], size)
-        for f in Path(drive).glob("*/Posters/*.png"):
+        for f in drive.glob("*/Posters/*.png"):
             hit = by_name.get(f.name)
             if not hit: continue
             pid, size = hit
@@ -259,7 +276,7 @@ def main():
                 print(f"  skipped {f.name}: {type(e).__name__}: {e}")
 
     try:
-        n += drain_inbox(db)
+        n += drain_inbox(db, fcenv.host())
     except Exception as e:
         print(f"  relay table not drained: {type(e).__name__}: {e}")
     print(f"media: {n} file(s) uploaded" if n else "media: nothing new to upload")
@@ -267,8 +284,8 @@ def main():
     # The app has no other way to tell a quiet PC from a stopped one.
     try:
         waiting = sum(1 for f in up.glob("*") if f.is_file())
-        db.heartbeat({"uploaded": n, "waiting": waiting, "drive_mounted": mounted,
-                      "host": os.environ.get("COMPUTERNAME") or os.uname().nodename})
+        db.heartbeat({"host": fcenv.host(), "os": sys.platform, "uploaded": n,
+                      "waiting": waiting, "drive_mounted": mounted})
     except Exception as e:
         print(f"  could not record the heartbeat: {type(e).__name__}: {e}")
 

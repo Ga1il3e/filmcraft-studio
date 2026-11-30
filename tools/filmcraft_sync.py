@@ -20,6 +20,8 @@ are never overwritten, a new version moves the video back to "in review", holds 
 import argparse, json, os, re, shutil, subprocess, sys, urllib.request, urllib.error
 from pathlib import Path
 
+import fcenv
+
 CLIENTS = ["APL", "Gandaki-Health-Care", "Kesar-Medispa", "Pokhara-Gastro"]
 VIDEO_EXT = {".mp4", ".mov", ".m4v"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
@@ -370,16 +372,10 @@ def skip_list(env):
 
 
 def find_drive(preferred):
-    """The mirrored FilmCraft-Library folder: the configured path, or the usual Drive for desktop places."""
-    cands = [preferred, r"G:\My Drive\FilmCraft-Library", r"H:\My Drive\FilmCraft-Library",
-             str(Path.home() / "My Drive" / "FilmCraft-Library"), str(Path.home() / "Google Drive" / "My Drive" / "FilmCraft-Library"),
-             str(Path.home() / "Google Drive" / "FilmCraft-Library")]
-    for c in cands:
-        try:
-            if c and Path(c).is_dir():
-                return Path(c)
-        except OSError:
-            continue
+    """The mirrored FilmCraft-Library folder, wherever Drive put it on this machine."""
+    found = fcenv.find_drive(preferred)
+    if found:
+        return found
     return None
 
 
@@ -429,8 +425,8 @@ def main():
     env = load_env()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["scan", "push", "copy", "run"])
-    ap.add_argument("--projects", default=env.get("FILMCRAFT_PROJECTS", r"E:\FilmCraft\Projects"))
-    ap.add_argument("--drive", default=env.get("FILMCRAFT_DRIVE", r"G:\My Drive\FilmCraft-Library"))
+    ap.add_argument("--projects", default=str(fcenv.find_projects(env.get("FILMCRAFT_PROJECTS"))))
+    ap.add_argument("--drive", default=env.get("FILMCRAFT_DRIVE", ""))
     ap.add_argument("--manifest", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--dry-run", action="store_true")

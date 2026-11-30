@@ -22,6 +22,8 @@ result_meta, and moves them into Drive by itself on the first pass after Drive a
 import argparse, base64, json, os, sys, time, urllib.request, urllib.error
 from pathlib import Path
 
+import fcenv
+
 GEMINI = "https://generativelanguage.googleapis.com/v1beta"
 
 
@@ -134,12 +136,8 @@ def staging_dir():
 
 
 def drive_root(env):
-    """The Drive library folder, or None when it is not mounted on this PC."""
-    p = Path(env.get("FILMCRAFT_DRIVE") or r"G:\My Drive\FilmCraft-Library")
-    try:
-        return p if p.exists() else None
-    except OSError:
-        return None  # drive letter present but not a mounted file system
+    """The Drive library folder, or None when it is not mounted on this machine."""
+    return fcenv.find_drive(env.get("FILMCRAFT_DRIVE"))
 
 
 def promote_staged(db, drive):
