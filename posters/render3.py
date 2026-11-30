@@ -148,7 +148,8 @@ def panel_block(p, t, base: Path = None):
     for it in p.get("items", []):
         ic = cell_art(it, base, t)
         note = f'<small>{esc(it["note"])}</small>' if it.get("note") else ""
-        items.append(f'<div class="cell">{ic}'
+        cls = "cell photo" if it.get("photo") else "cell"
+        items.append(f'<div class="{cls}">{ic}'
                      f'<span class="lbl">{esc(it.get("label",""))}</span>{note}</div>')
     return (f'<section class="panel"><h3 class="pill" style="background:{tone};color:{ink}">'
             f'{esc(p.get("title",""))}</h3>'
@@ -169,6 +170,26 @@ def list_block(p, t, base: Path = None):
     return f'<section class="panel list">{head}<ul>{"".join(rows)}</ul></section>'
 
 
+def strip_block(p, t, base: Path = None):
+    """One wide row of small items under a centred pill, like the tips band."""
+    base = base or HERE
+    cells = []
+    for it in p.get("items", []):
+        src = art_src(it.get("img"), base)
+        mark = (f'<span class="sim"><img src="{src}" alt=""/></span>' if src
+                else f'<span class="icw">{icon(it.get("icon","check"))}</span>')
+        cells.append(f'<div class="scell">{mark}<span>{esc(it.get("label",""))}</span></div>')
+    head = (f'<h3 class="pill mid" style="background:{t["pill_bg"]};color:#fff">{esc(p["title"])}</h3>'
+            if p.get("title") else "")
+    return f'<section class="strip">{head}<div class="scells">{"".join(cells)}</div></section>'
+
+
+def band_block(b, t):
+    """The gold sweep near the foot, with the clinic's line in it."""
+    return (f'<div class="band"><b>{esc(b.get("en",""))}</b>'
+            f'<span>{esc(b.get("ne",""))}</span></div>')
+
+
 def alert_block(a, t, base: Path = None):
     base = base or HERE
     def one(it):
@@ -176,7 +197,12 @@ def alert_block(a, t, base: Path = None):
         mark = (f'<span class="aim"><img src="{src}" alt=""/></span>' if src
                 else f'<span class="icw">{icon(it.get("icon","warning"))}</span>')
         return f'<div class="acell">{mark}<span>{esc(it.get("label",""))}</span></div>'
-    items = "".join(one(it) for it in a.get("items", []))
+    rows = a.get("items", [])
+    items = "".join(one(it) for it in rows)
+    if len(rows) == 1:
+        items = f'<div class="acells one">{items}</div>'
+        return (f'<section class="alert"><h3 class="pill" style="background:{t["hot"]};color:#fff">'
+                f'{esc(a.get("title",""))}</h3>{items}</section>')
     return (f'<section class="alert"><h3 class="pill" style="background:{t["hot"]};color:#fff">'
             f'{esc(a.get("title",""))}</h3><div class="acells">{items}</div></section>')
 
@@ -231,6 +257,42 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .hero{{flex:0 0 auto}}
 .hero img{{max-height:{int(h*0.40)}px;max-width:{int(w*0.58)}px;object-fit:contain;display:block;
   filter:drop-shadow(0 26px 34px rgba(10,30,70,.22))}}
+/* a photograph that runs off the top and side edges, the way the clinics do it */
+.bleed{{position:absolute;top:0;height:{int(h*0.365)}px;width:{int(w*0.54)}px;z-index:1;overflow:hidden}}
+.bleed.right{{right:0;border-bottom-left-radius:{int(w*0.22)}px}}
+.bleed.left{{left:0;border-bottom-right-radius:{int(w*0.22)}px}}
+.bleed img{{width:100%;height:100%;object-fit:cover;object-position:center 22%}}
+.bleed::after{{content:"";position:absolute;inset:0;
+  background:linear-gradient(to left,rgba(255,255,255,0) 48%,{t['bg'][1]}cc 86%,{t['bg'][1]} 100%)}}
+.bleed.left::after{{background:linear-gradient(to right,rgba(255,255,255,0) 48%,{t['bg'][1]}cc 86%,{t['bg'][1]} 100%)}}
+/* with a photo bleeding into the top right, the words take the left column and
+   the body starts below the picture, the way the clinics lay it out */
+.hasbleed .head{{display:block;min-height:{int(h*0.365)-52}px}}
+.hasbleed .title{{max-width:{int(w*0.44)}px;margin:0;text-align:left}}
+.hasbleed .title h1{{font-size:56px}}
+.hasbleed .title.latin h1{{font-size:50px}}
+.hasbleed .brandrow{{margin-bottom:{int(h*0.035)}px}}
+.hasbleed .heroRow{{display:none}}
+.rule{{height:4px;width:190px;margin:12px 0 0 0;border-radius:3px;
+  background:linear-gradient(90deg,{t['gold']},{t['gold']}00)}}
+
+/* one wide row of tips */
+.strip{{background:{t['panel']};border:1.5px solid {t['panel_line']};border-radius:22px;
+  padding:16px 14px 13px;box-shadow:0 18px 34px -26px rgba(10,30,70,.45)}}
+.pill.mid{{display:block;width:fit-content;margin:-30px auto 13px}}
+.scells{{display:flex;gap:8px}}
+.scell{{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}}
+.scell span{{font-size:18px;font-weight:600;line-height:1.2;color:{t['ink']}}}
+.sim{{height:{int(h*0.042)}px;display:flex;align-items:center;justify-content:center}}
+.sim img{{max-height:100%;max-width:100%;object-fit:contain}}
+
+/* the gold sweep with the clinic's line */
+.band{{background:linear-gradient(100deg,{t['brand']},{t['brand2']});color:#fff;border-radius:999px;
+  padding:13px 30px;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;
+  border:2px solid {t['gold']};box-shadow:0 16px 30px -18px rgba(10,30,70,.6)}}
+.band b{{font-family:'Poppins',sans-serif;font-style:italic;font-size:27px;font-weight:700}}
+.band span{{font-size:22px;font-weight:600;opacity:.95}}
+
 .medal{{width:{int(h*0.19)}px;height:{int(h*0.19)}px;border-radius:50%;display:flex;align-items:center;
   justify-content:center;color:{t['brand2']};background:radial-gradient(circle at 34% 30%,#fff,{t['panel_soft']});
   border:2px solid {t['panel_line']};box-shadow:0 24px 44px -26px rgba(10,30,70,.5)}}
@@ -242,17 +304,25 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .body{{display:flex;flex-direction:column;gap:14px;margin-top:10px;position:relative;z-index:3}}
 .grid2{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
 .panel{{background:{t['panel']};border:1.5px solid {t['panel_line']};border-radius:22px;
-  padding:16px 16px 14px;box-shadow:0 18px 34px -26px rgba(10,30,70,.45)}}
+  padding:15px 14px 13px;box-shadow:0 18px 34px -26px rgba(10,30,70,.45)}}
 .pill{{display:inline-block;font-weight:800;font-size:27px;line-height:1.2;padding:7px 22px;
   border-radius:999px;margin:-30px 0 12px;box-shadow:0 10px 20px -12px rgba(0,0,0,.5)}}
-.cells{{display:grid;gap:10px}}
+.cells{{display:grid;gap:9px}}
 .cell{{background:{t['panel_soft']};border-radius:18px;padding:12px 9px 11px;text-align:center;
-  display:flex;flex-direction:column;align-items:center;gap:8px}}
-.icw{{color:{t['brand2']};display:block}}
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px}}
+.cells{{align-items:stretch}}
+.icw{{color:{t['brand2']};display:flex;align-items:center;justify-content:center}}
+.cell .icw{{height:{int(h*0.064)}px;width:100%}}
+.cell .icw .ic{{width:46px;height:46px}}
 .ic{{width:40px;height:40px;display:block}}
 .cim{{display:flex;align-items:center;justify-content:center;width:100%;height:{int(h*0.072)}px}}
 .cim img{{max-height:100%;max-width:92%;object-fit:contain;
   filter:drop-shadow(0 10px 12px rgba(10,30,70,.16))}}
+/* a photographic swatch fills its cell instead of floating in it */
+.cell.photo{{padding:0;overflow:hidden;background:{t['panel']}}}
+.cell.photo .cim{{height:{int(h*0.092)}px;width:100%}}
+.cell.photo .cim img{{width:100%;height:100%;max-width:none;object-fit:cover;filter:none}}
+.cell.photo .lbl{{padding:9px 8px 11px;font-size:20px}}
 .lim{{flex:0 0 auto;width:96px;height:96px;display:flex;align-items:center;justify-content:center;
   background:{t['panel_soft']};border-radius:18px}}
 .lim img{{max-width:86%;max-height:86%;object-fit:contain;
@@ -269,6 +339,7 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .alert{{background:#fff;border:1.5px solid {t['hot']}33;border-radius:22px;padding:16px 16px 14px;
   box-shadow:0 18px 34px -26px rgba(10,30,70,.45)}}
 .acells{{display:flex;gap:12px}}
+.acells.one .acell{{background:transparent;padding:4px 2px;font-size:23px}}
 .acell{{flex:1;display:flex;align-items:center;gap:10px;background:{t['hot']}0f;border-radius:14px;
   padding:11px 12px;font-size:20px;font-weight:600;line-height:1.25}}
 .acell .icw{{color:{t['hot']}}}
@@ -310,12 +381,17 @@ def page(b, theme, t, size, base: Path):
     if b.get("title_en"): title += f'<div class="en">{esc(b["title_en"])}</div>'
     if b.get("subtitle_ne"): title += f'<div class="sub">{esc(b["subtitle_ne"])}</div>'
     if b.get("banner_ne"): title += f'<div class="banner">{esc(b["banner_ne"])}</div>'
+    if b.get("rule") or b.get("bleed"): title += '<div class="rule"></div>'
 
     head = (f'<header class="head">{logo_block(t, base, theme)}'
             f'<div class="title{" latin" if latin else ""}">{title}</div></header>')
 
     pics = ""
-    if hero or spot:
+    bleed = art_src((b.get("bleed") or {}).get("art"), base) if isinstance(b.get("bleed"), dict) else art_src(b.get("bleed"), base)
+    if bleed:
+        side = "right" if t.get("hero_side") != "left" else "left"
+        pics = f'<div class="bleed {side}"><img src="{bleed}" alt=""/></div>'
+    elif hero or spot:
         a = f'<div class="hero"><img src="{hero}" alt=""/></div>' if hero else ""
         c = f'<div class="hero spot"><img src="{spot}" alt=""/></div>' if spot else ""
         pics = (f'<div class="heroRow" style="justify-content:'
@@ -328,7 +404,7 @@ def page(b, theme, t, size, base: Path):
 
     body = []
     panels = b.get("panels") or []
-    pairs = [p for p in panels if p.get("kind") != "list"]
+    pairs = [p for p in panels if p.get("kind") not in ("list", "strip")]
     lists = [p for p in panels if p.get("kind") == "list"]
     if b.get("stat"):
         body.append(f'<div class="stat"><b>{esc(b["stat"]["value"])}</b>'
@@ -342,20 +418,25 @@ def page(b, theme, t, size, base: Path):
             body.append(panel_block(pairs[-1], t, base))
     elif pairs:
         body.append(panel_block(pairs[0], t, base))
+    for p in [x for x in panels if x.get("kind") == "strip"]:
+        body.append(strip_block(p, t, base))
     if b.get("alert"):
         body.append(alert_block(b["alert"], t, base))
-    if b.get("cta_ne") or theme.get("cta_ne"):
+    if b.get("band"):
+        body.append(band_block(b["band"], t))
+    if (b.get("cta_ne") or theme.get("cta_ne")) and not b.get("band"):
         body.append(f'<div class="cta">{esc(b.get("cta_ne") or theme["cta_ne"])}</div>')
     if b.get("source"):
         body.append(f'<div class="src">स्रोत: {esc(b["source"])}</div>')
 
-    foot = (f'<div class="foot">{services_strip(t)}{footer_bar(t, theme)}'
+    show_svc = b.get("services", t.get("services_strip", True))
+    foot = (f'<div class="foot">{services_strip(t) if show_svc else ""}{footer_bar(t, theme)}'
             f'<div class="disc">{esc(theme.get("disclaimer_ne",""))}</div></div>')
 
     return f"""<!doctype html><html lang="ne"><head><meta charset="utf-8">
 <style>{FONTS}{css(t, w, h, story)}</style></head><body>
 {wash(t.get("wash","grid"), t, w, h)}
-<div class="page"><div class="fit" id="fit">{head}{pics}
+<div class="page{' hasbleed' if bleed else ''}">{pics}<div class="fit" id="fit">{head}
 <div class="body">{''.join(body)}</div></div>{foot}</div>
 <script>
  (function(){{
@@ -378,6 +459,16 @@ def page(b, theme, t, size, base: Path):
    // transform:scale shrinks the picture but NOT the layout box, so the footer was
    // still pushed down by the full height and clipped off the page. Give back the
    // difference as negative margin.
+   // The bleed photo sits on the page, not inside .fit, so it does not scale.
+   // Keep the header tall enough that the body still clears it after scaling.
+   const bl=page.querySelector('.bleed'), head=fit.querySelector('.head');
+   if(bl && head){{
+     const need=bl.offsetHeight-52;
+     head.style.minHeight=(need/s)+'px';
+     for(let i=0;i<40 && fit.getBoundingClientRect().height>room();i++){{
+       s-=0.015; fit.style.transform='scale('+s+')'; head.style.minHeight=(need/s)+'px';
+     }}
+   }}
    const h0=fit.offsetHeight;
    if(s<0.999) fit.style.marginBottom=(-(h0*(1-s)))+'px';
    let slack=room()-fit.getBoundingClientRect().height;

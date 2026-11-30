@@ -1,0 +1,109 @@
+[
+ {
+  "_id": "88ae23aa-0e26-476d-8d2a-92e362ca3b8d",
+  "client": "Kesar-Medispa",
+  "date": "2026-12-01",
+  "type": "did_you_know",
+  "slug": "winter-dry-skin",
+  "icon": "face",
+  "bleed": {
+   "art": "work/bleed/kesar-winter.jpg"
+  },
+  "title_ne": "जाडोमा छाला [सुख्खा], फुट्ने र चिलाउने?",
+  "title_en": "Winter Dry Skin",
+  "subtitle_ne": "कारण, लक्षण र घरमै गर्न सकिने उपाय",
+  "panels": [
+   {
+    "title": "किन हुन्छ ?",
+    "tone": "blue",
+    "cols": 2,
+    "items": [
+     {
+      "icon": "snow",
+      "label": "चिसो र सुख्खा मौसम"
+     },
+     {
+      "img": "work/spots/scene-09.png",
+      "label": "धेरै तातो पानीले नुहाउने"
+     },
+     {
+      "icon": "thermo",
+      "label": "कोठाभित्रको हिटर"
+     },
+     {
+      "img": "work/spots/scene-10.png",
+      "label": "कडा साबुन र कस्मेटिक"
+     }
+    ]
+   },
+   {
+    "title": "देखिने लक्षण",
+    "tone": "gold",
+    "cols": 2,
+    "items": [
+     {
+      "img": "work/swatch/scene-01.jpg",
+      "photo": true,
+      "label": "सुख्खा र पाप्रा उड्ने"
+     },
+     {
+      "img": "work/swatch/scene-02.jpg",
+      "photo": true,
+      "label": "रातो र चिलाउने"
+     },
+     {
+      "img": "work/swatch/scene-03.jpg",
+      "photo": true,
+      "label": "फुट्ने छाला"
+     },
+     {
+      "img": "work/swatch/scene-06.jpg",
+      "photo": true,
+      "label": "ओठ फुट्ने"
+     }
+    ]
+   },
+   {
+    "kind": "strip",
+    "title": "५ सरल उपाय",
+    "items": [
+     {
+      "img": "work/spots/scene-11.png",
+      "label": "नियमित moisturizer"
+     },
+     {
+      "icon": "thermo",
+      "label": "न्यानो पानी मात्र"
+     },
+     {
+      "img": "work/spots/scene-10.png",
+      "label": "हल्का cleanser"
+     },
+     {
+      "icon": "wind",
+      "label": "चिसो हावाबाट जोगिने"
+     },
+     {
+      "img": "work/spots/scene-15.png",
+      "label": "पर्याप्त पानी"
+     }
+    ]
+   }
+  ],
+  "alert": {
+   "title": "कहिले dermatologist कहाँ जाने ?",
+   "items": [
+    {
+     "icon": "warning",
+     "label": "लगातार चिलाउने, दुख्ने गरी फुट्ने वा रातो भई सुन्निने"
+    }
+   ]
+  },
+  "band": {
+   "en": "Keep Your Skin Hydrated. All Winter Long.",
+   "ne": "जाडोमा पनि छालाको उचित हेरचाह गरौं।"
+  },
+  "cta_ne": "आजै परामर्शका लागि सम्पर्क गर्नुहोस्।",
+  "source": "American Academy of Dermatology (AAD)"
+ }
+]

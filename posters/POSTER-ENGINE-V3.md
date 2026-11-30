@@ -7,6 +7,25 @@ labels, a brand footer bar and a services strip. v1/v2 (dark card posters) stay 
 
     python3 posters/render3.py briefs.json --out out --sheet contact.jpg
 
+## 0. What makes a poster look finished
+
+Judged against the clinics' real work, a cut-out floating on a white page reads as
+a template. Theirs do four things that matter more than anything else in this file:
+
+1. **The hero photograph bleeds off the top and side edges** and keeps its own
+   environment (a wintry blur, a clinic interior). It is not a cut-out on white.
+   Set `bleed: {art: "..."}` and the words move to the left column automatically.
+2. **Panel cells hold photographs of the actual thing** — flaky skin, redness,
+   cracked skin — filling the cell edge to edge. Mark the item `"photo": true`.
+3. **Density.** Theirs carry twelve to fifteen items across three bands: causes,
+   signs, a wide tips strip, and one "when to see a doctor" line. Four cells and a
+   lot of white space reads as unfinished, whatever the art is.
+4. **Brand furniture**: a gold rule under the headline and the gold sweep band
+   (`band: {en, ne}`) near the foot.
+
+A cut-out hero (`hero`) still suits a 3D object — a tube, a blood sample, a plate
+of food. For a person, use `bleed`.
+
 ## 1. Layout archetypes
 Pick by what the content is, not by clinic. Each clinic has a default in
 `themes.json → <client>.v3.archetype`.
@@ -15,7 +34,7 @@ Pick by what the content is, not by clinic. Each clinic has a default in
 | --- | --- | --- |
 | `infographic` | title, hero, 4 icon panels in 2×2, red "when to see a doctor" strip | a condition explained whole: symptoms / causes / do / don't (Pokhara Gastro's house format) |
 | `checklist` | title, big 3D hero, tick list, red CTA | one test or one service (APL's house format) |
-| `beauty` | title left, tall portrait right, 2 panels, gold tagline band | skin and hair topics (Kesar's house format) |
+| `beauty` | title left under the logo, photograph bleeding top right, causes grid + photo-swatch grid, tips strip, one-line doctor note, gold band | skin and hair topics (Kesar's house format) |
 | `announcement` | big headline, portrait, one info box (times, offer) | a doctor's OPD hours, a camp, an offer |
 
 ## 2. The brief
@@ -115,6 +134,11 @@ re-rendered before it reaches the app; it is never shipped "to be fixed later".
 | 10 | **Consistency** | put beside the other three clinics' posters of the same week, it looks like one studio made them |
 
 `--sheet contact.jpg` builds the contact sheet used for check 10.
+
+Not every clinic ends the same way: Kesar's posters finish on the gold band with a
+single address line, so `themes.json → Kesar-Medispa.v3.services_strip` is false.
+APL and Pokhara Gastro keep their services strip. A brief can override with
+`"services": false`.
 
 **Two layout traps the renderer already handles, worth knowing about.**
 `transform: scale()` shrinks the picture but not the layout box, so a scaled page

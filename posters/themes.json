@@ -183,7 +183,8 @@
    "hero_side": "right",
    "art_style": "clean beauty photography of a South Asian woman, soft even studio light, plain pure white seamless background, calm natural expression, no text, no logos, no products with labels",
    "logo": "brand/Kesar-Medispa/logo-cut.png",
-   "logo_has_name": true
+   "logo_has_name": true,
+   "services_strip": false
   }
  },
  "Pokhara-Gastro": {
