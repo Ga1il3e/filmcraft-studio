@@ -309,10 +309,15 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .band b{{font-family:'Poppins',sans-serif;font-style:italic;font-size:27px;font-weight:700}}
 .band span{{font-size:22px;font-weight:600;opacity:.95}}
 
-.medal{{width:{int(h*0.19)}px;height:{int(h*0.19)}px;border-radius:50%;display:flex;align-items:center;
+.medal{{width:{int(h*0.135)}px;height:{int(h*0.135)}px;border-radius:50%;display:flex;align-items:center;
   justify-content:center;color:{t['brand2']};background:radial-gradient(circle at 34% 30%,#fff,{t['panel_soft']});
   border:2px solid {t['panel_line']};box-shadow:0 24px 44px -26px rgba(10,30,70,.5)}}
-.ic.big{{width:{int(h*0.105)}px;height:{int(h*0.105)}px}}
+.ic.big{{width:{int(h*0.075)}px;height:{int(h*0.075)}px}}
+/* no art yet: the medallion sits top-right beside the logo and the title gets the full width */
+.hasmedal .fit{{position:relative}}
+.hasmedal .heroRow{{position:absolute;top:0;right:0;margin:0;padding:0}}
+.hasmedal .head{{display:block}}
+.hasmedal .title{{text-align:left;max-width:{w - 80 - int(h*0.135) - 24}px;margin-top:22px}}
 .spot img{{max-height:{int(h*0.26)}px;max-width:{int(w*0.44)}px;object-fit:contain;
   filter:drop-shadow(0 22px 30px rgba(10,30,70,.25))}}
 
@@ -452,7 +457,7 @@ def page(b, theme, t, size, base: Path):
     return f"""<!doctype html><html lang="ne"><head><meta charset="utf-8">
 <style>{FONTS}{css(t, w, h, story)}</style></head><body>
 {wash(t.get("wash","grid"), t, w, h)}
-<div class="page{(' hasbleed bleed-' + ('left' if t.get('hero_side')=='left' else 'right')) if bleed else ''}">{pics}<div class="fit" id="fit">{head}
+<div class="page{(' hasbleed bleed-' + ('left' if t.get('hero_side')=='left' else 'right')) if bleed else (' hasmedal' if (not hero and not spot and b.get('icon')) else '')}">{pics if bleed else ''}<div class="fit" id="fit">{'' if bleed else pics}{head}
 <div class="body">{''.join(body)}</div></div>{foot}</div>
 <script>
  (function(){{
@@ -465,7 +470,7 @@ def page(b, theme, t, size, base: Path):
    // so take the room out of that overlap first and only scale if it is still tight.
    const heroRow=fit.querySelector('.heroRow');
    if(heroRow){{
-     const hh=heroRow.offsetHeight, cap=Math.round(hh*0.46);
+     const hh=heroRow.offsetHeight, cap=heroRow.querySelector('.medal')?0:Math.round(hh*0.46);
      for(let up=0; up<cap && fit.getBoundingClientRect().height>room(); up+=8){{
        heroRow.style.marginBottom=(-10-up)+'px';
      }}
