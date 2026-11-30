@@ -774,14 +774,15 @@ function Lightbox({ p, me, onClose, onChanged }) {
     });
   }
   async function save() { await q(sb.from('posters').update({ caption_facebook: edit.caption_facebook, caption_instagram: edit.caption_instagram, caption_tiktok: edit.caption_tiktok, hashtags: edit.hashtags, headline: edit.headline, checks: edit.checks }).eq('id', p.id)); toast('Saved'); setEdit(null); onChanged(); }
-  async function regen() {
-    if (!prompt.trim()) return toast('Write what the picture should show', true);
-    const { data: st } = await sb.from('settings').select('value').eq('key', 'posters').single();
-    const { data, error } = await sb.from('asset_jobs').insert({ client_id: p.client_id, kind: 'image', purpose: 'poster_hero', prompt: prompt.trim(), aspect: '16:9', model: st?.value?.image_model || 'gemini-2.5-flash-image', poster_id: p.id, requested_by: me.email }).select('id').single();
-    if (error) return toast(error.message, true);
-    await q(sb.from('posters').update({ hero_job_id: data.id, art_prompt: prompt.trim() }).eq('id', p.id));
-    toast('Art job queued. The PC worker will draw it and the next poster run will re-render.'); setDlg(null); onChanged();
-  }
+  /* Describe the picture, not the prompt: the art run writes that from the
+     recipe and the clinic's style, and picks the aspect from the subject. */
+  const [regen, regenning] = useAction(async () => {
+    if (!prompt.trim()) return toast('Say what the picture should show', true);
+    const data = await q(sb.from('asset_jobs').insert({ client_id: p.client_id, kind: 'image', purpose: 'poster_hero',
+      brief: prompt.trim(), aspect: '3:4', poster_id: p.id, requested_by: me.email }).select('id').single());
+    await q(sb.from('posters').update({ hero_job_id: data.id }).eq('id', p.id));
+    toast('Asked for. The art run draws it and re-renders this poster.'); setDlg(null); onChanged();
+  });
   return html`<div class="lb" onClick=${e => e.target === e.currentTarget && onClose()}>
    <div class="img"><${PosterImg} id=${id} url=${url} w=${1600}/></div>
    <div class="side">
@@ -807,10 +808,10 @@ function Lightbox({ p, me, onClose, onChanged }) {
    </div>
    ${dlg === 'req' && html`<${RequestChanges} target=${{ poster_id: p.id }} me=${me} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); onChanged(); }}/>`}
    ${(dlg === 'sched' || dlg === 'posted') && html`<${ScheduleDlg} target=${{ poster_id: p.id }} posted=${dlg === 'posted'} onClose=${() => setDlg(null)} onDone=${st => { setDlg(null); setStatus(st); }}/>`}
-   ${dlg === 'art' && html`<${Modal} title="Regenerate the hero art" onClose=${() => setDlg(null)}>
-     <p class="meta">Describe the picture. English works best. No text, logos, medicine packs or real clinic interiors. The clinic's art style is added automatically.</p>
-     <textarea style="min-height:120px" value=${prompt} onInput=${e => setPrompt(e.target.value)} placeholder="A Nepali woman in her thirties drinking a glass of warm water at a sunny window in Pokhara, soft morning light"></textarea>
-     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${() => setDlg(null)}>Cancel</button><button class="btn pri" onClick=${regen}>Queue art job</button></div><//>`}
+   ${dlg === 'art' && html`<${Modal} title="Ask for different art" onClose=${() => setDlg(null)}>
+     <p class="meta">Say what the picture should show, in plain words. The art run writes the prompt from it — the clinic's style, the cut-out recipe and the rules about text, logos and real interiors are all applied for you.</p>
+     <textarea style="min-height:120px" value=${prompt} onInput=${e => setPrompt(e.target.value)} placeholder="A woman in her thirties drinking warm water by a window, morning light"></textarea>
+     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${() => setDlg(null)}>Cancel</button><button class="btn pri" disabled=${regenning} onClick=${regen}>${regenning ? 'Asking…' : 'Ask for it'}</button></div><//>`}
   </div>`;
 }
 function Posters({ client, me }) {
@@ -863,48 +864,57 @@ function Jobs({ client, me }) {
   const counts = {}; d.forEach(j => counts[j.status] = (counts[j.status] || 0) + 1);
   async function set(j, status, extra = {}) { await q(sb.from('asset_jobs').update({ status, ...extra }).eq('id', j.id)); reload(); }
   const res = j => (j.result_url || j.result_drive_file_id) ? (j.kind === 'image' ? html`<img src=${j.result_url || dimg(j.result_drive_file_id, 400)} style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000" alt=""/>` : html`<a class="btn sm" href=${j.result_url || ('https://drive.google.com/file/d/' + j.result_drive_file_id + '/view')} target="_blank" rel="noopener">Open result</a>`)
-    : j.result_drive_path ? html`<span class="meta" title=${(j.result_meta && j.result_meta.local_path) || j.result_drive_path}>${j.result_meta && j.result_meta.staged_local ? 'Made, waiting on the PC for Drive' : 'Saved on the PC, linking to Drive…'}</span>` : html`<div class="player" style="width:120px;aspect-ratio:16/9;border-radius:10px;font-size:12px">${j.status === 'queued' ? (j.provider === 'google-flow' ? 'Waiting for a Flow run' : 'Waiting for the PC worker') : j.status === 'running' ? 'Generating…' : '—'}</div>`;
-  return html`<div class="row"><h2 class="sp">AI studio</h2>${admin && html`<button class="btn pri" onClick=${() => setNw({ kind: 'image', purpose: 'poster_hero', aspect: '16:9', client_id: client || 'APL', prompt: '' })}>New job</button>`}</div>
-   <p class="sub">Claude directs; Google Flow draws with Nano Banana Pro at no credit cost. Clips (Veo) and voices (Gemini TTS) are generated by the worker on the clinic PC.</p>
+    : j.result_drive_path ? html`<span class="meta" title=${(j.result_meta && j.result_meta.local_path) || j.result_drive_path}>${j.result_meta && j.result_meta.staged_local ? 'Made, waiting on the PC for Drive' : 'Saved on the PC, linking to Drive…'}</span>` : html`<div class="player" style="width:120px;aspect-ratio:16/9;border-radius:10px;font-size:12px">${j.status === 'queued' ? (j.provider === 'google-flow' ? 'Waiting for the art run' : 'Waiting for the PC worker') : j.status === 'running' ? 'Generating…' : '—'}</div>`;
+  return html`<div class="row"><h2 class="sp">AI studio</h2>${admin && html`<button class="btn pri" onClick=${() => setNw({ kind: 'image', purpose: 'poster_hero', client_id: client || 'APL' })}>Ask for an asset</button>`}</div>
+   <p class="sub">Say what you need in plain words. The daily art run turns it into a proper prompt — the poster recipe and the clinic's art style, so you do not have to hold either in your head — then draws it in Google Flow at no credit cost. Clips and voices are made by the worker on the clinic PC.</p>
    <div class="chips">${['', 'queued', 'running', 'done', 'approved', 'failed', 'rejected'].map(st => html`<button class=${'chip' + (f === st ? ' on' : '')} onClick=${() => setF(st)}>${st ? STATUS[st] : 'All'}${st && counts[st] ? ` (${counts[st]})` : ''}</button>`)}</div>
-   ${!rows.length ? html`<p class="empty">No jobs yet. Posters queue their own art; or press New job.</p>` : rows.map(j => html`<div class="card" key=${j.id} style="margin-bottom:12px;padding:16px 20px"><div class="row" style="align-items:flex-start">
+   ${!rows.length ? html`<p class="empty">Nothing queued. The daily poster engine asks for its own art; press “Ask for an asset” for anything else.</p>` : rows.map(j => html`<div class="card" key=${j.id} style="margin-bottom:12px;padding:16px 20px"><div class="row" style="align-items:flex-start">
      ${res(j)}
-     <div class="sp" style="min-width:200px"><div class="row"><${St} s=${j.status}/><span class="meta">${j.kind} · ${j.purpose} · ${j.aspect} · ${j.model}</span><span class="sp"></span><span class="meta">${CLIENT_SHORT[j.client_id] || ''} · ${rel(j.created_at)}</span></div>
-      <p style="margin:6px 0;font-size:15px;white-space:pre-wrap">${j.prompt}</p>
+     <div class="sp" style="min-width:200px"><div class="row"><${St} s=${j.status}/><span class="meta">${j.kind === 'image' ? 'Picture' : j.kind === 'video' ? 'Clip' : 'Voice'}${j.purpose === 'poster_hero' ? ' for a poster' : ''}</span><span class="sp"></span><span class="meta">${CLIENT_SHORT[j.client_id] || ''} · ${rel(j.created_at)}</span></div>
+      ${j.brief && html`<p style="margin:6px 0;font-size:15px;white-space:pre-wrap">${j.brief}</p>`}
+      ${j.prompt && html`<details style="margin:6px 0"><summary class="meta" style="cursor:pointer">${j.brief ? 'Prompt the art run wrote' : 'Prompt'}</summary><p style="margin:6px 0;font-size:14px;white-space:pre-wrap;color:var(--muted)">${j.prompt}</p></details>`}
+      ${!j.prompt && j.status === 'queued' && html`<p class="meta">Waiting for the art run to write the prompt.</p>`}
       ${j.posters && html`<p class="meta">For poster: ${j.posters.headline || j.posters.topic}</p>`}${j.videos && html`<p class="meta">For video: ${j.videos.title}</p>`}
       ${j.error && html`<p class="meta" style="color:var(--bad)">${j.error}</p>`}
       ${admin && html`<div class="row" style="margin-top:8px">${j.status === 'done' && html`<button class="btn sm pri" onClick=${() => set(j, 'approved', { reviewed_by: me.user_id })}>Approve</button><button class="btn sm bad" onClick=${() => set(j, 'rejected', { reviewed_by: me.user_id })}>Reject</button>`}
        ${['failed', 'rejected', 'cancelled'].includes(j.status) && html`<button class="btn sm" onClick=${() => set(j, 'queued', { error: null })}>Retry</button>`}
        ${['queued', 'running'].includes(j.status) && html`<button class="btn sm" onClick=${() => set(j, 'cancelled')}>Cancel</button>`}
-       <button class="btn sm" onClick=${() => setNw({ kind: j.kind, purpose: j.purpose, aspect: j.aspect, client_id: j.client_id || 'APL', prompt: j.prompt })}>Duplicate</button></div>`}
+       <button class="btn sm" onClick=${() => setNw({ kind: j.kind, purpose: j.purpose, client_id: j.client_id || 'APL' })}>Ask again</button></div>`}
      </div></div></div>`)}
    ${nw && html`<${NewJob} init=${nw} me=${me} onClose=${() => setNw(null)} onDone=${() => { setNw(null); reload(); }}/>`}
    ${d.length >= jobLimit && html`<p style="text-align:center;margin-top:14px"><button class="btn" onClick=${() => setJobLimit(jobLimit + 120)}>Load older jobs</button></p>`}`;
 }
 
 function NewJob({ init, me, onClose, onDone }) {
-  const [nw, setNw] = useState(init);
-  /* Images go to Google Flow, which draws them at no credit cost but needs a
-     person at the PC with Flow open; clips and voices go to the PC worker,
-     which runs unattended against Google AI Studio. */
-  const flow = nw.kind === 'image';
+  const [nw, setNw] = useState({ client_id: 'APL', kind: 'image', ...init, brief: '' });
+  const set = (k, v) => setNw({ ...nw, [k]: v });
+  const voice = nw.kind === 'voice';
+  /* A voice line is literal text, so it is the prompt. A picture or a clip is
+     a request: the art run writes the prompt from it, using the recipe and the
+     clinic's style, and saves what it wrote back to the row. */
   const [create, busy] = useAction(async () => {
-    if (!nw.prompt?.trim()) return toast('Write a prompt', true);
-    await q(sb.from('asset_jobs').insert({ client_id: nw.client_id || null, kind: nw.kind, purpose: nw.purpose, prompt: nw.prompt.trim(), aspect: nw.aspect, video_id: nw.video_id || null, poster_id: nw.poster_id || null, params: nw.params || {},
-      provider: flow ? 'google-flow' : 'google-ai-studio',
-      model: nw.kind === 'video' ? 'veo-3.1-fast-generate-preview' : nw.kind === 'voice' ? 'gemini-2.5-flash-preview-tts' : 'Nano Banana Pro', requested_by: me.email }));
-    toast(flow ? 'Queued for the next Flow run' : 'Job queued for the PC worker'); onDone();
+    const text = (nw.brief || '').trim();
+    if (!text) return toast(voice ? 'Write the line to speak' : 'Say what you need', true);
+    await q(sb.from('asset_jobs').insert({
+      client_id: nw.client_id || null, kind: nw.kind,
+      purpose: nw.purpose || (nw.kind === 'voice' ? 'voice_over' : nw.kind === 'video' ? 'video_clip' : 'poster_hero'),
+      prompt: voice ? text : null, brief: voice ? null : text,
+      aspect: nw.aspect || (nw.kind === 'video' ? '9:16' : '1:1'),
+      video_id: nw.video_id || null, poster_id: nw.poster_id || null,
+      requested_by: me.email }));
+    toast(voice ? 'Queued for the PC worker' : 'Queued. The art run writes the prompt and draws it.');
+    onDone();
   });
-  return html`<${Modal} title=${nw.video_id ? 'Queue an AI asset for this video' : 'New AI job'} onClose=${onClose}>
-     <div class="row"><div class="sp"><label>Clinic</label><select value=${nw.client_id} onChange=${e => setNw({ ...nw, client_id: e.target.value })}>${CLIENTS.slice(1).map(([id, n]) => html`<option value=${id}>${n}</option>`)}</select></div>
-      <div class="sp"><label>Kind</label><select value=${nw.kind} onChange=${e => setNw({ ...nw, kind: e.target.value, aspect: e.target.value === 'video' ? '9:16' : nw.aspect, purpose: e.target.value === 'video' ? 'video_clip' : e.target.value === 'voice' ? 'voice_over' : nw.purpose })}><option value="image">Image (Nano Banana)</option><option value="video">Video clip (Veo)</option><option value="voice">Voice (Gemini TTS)</option></select></div></div>
-     <div class="row"><div class="sp"><label>Purpose</label><select value=${nw.purpose} onChange=${e => setNw({ ...nw, purpose: e.target.value })}>${['poster_hero', 'video_still', 'video_clip', 'voice_over', 'thumbnail', 'other'].map(x => html`<option value=${x}>${x.replace('_', ' ')}</option>`)}</select></div>
-      <div class="sp"><label>Aspect</label><select value=${nw.aspect} onChange=${e => setNw({ ...nw, aspect: e.target.value })}>${['16:9', '9:16', '1:1', '4:5', '3:4'].map(x => html`<option value=${x}>${x}</option>`)}</select></div>
-      ${nw.kind === 'voice' && html`<div class="sp"><label>Voice</label><select value=${nw.params?.voice || 'Kore'} onChange=${e => setNw({ ...nw, params: { ...nw.params, voice: e.target.value } })}>${['Kore', 'Sulafat', 'Aoede', 'Charon', 'Puck', 'Zephyr'].map(x => html`<option value=${x}>${x}</option>`)}</select></div>`}</div>
-     <label>${nw.kind === 'voice' ? 'Text to speak (Nepali)' : 'Prompt (English works best; no text, logos or medicine packs; never a real doctor or the real clinic)'}</label><textarea style="min-height:130px" value=${nw.prompt} onInput=${e => setNw({ ...nw, prompt: e.target.value })}></textarea>
-     <p class="meta" style="margin:10px 0 0">${flow ? 'Drawn in Google Flow (Nano Banana Pro) — no credits. It waits here until someone runs the Flow batch on the clinic PC with Chrome open.'
-       : 'Generated by the worker on the clinic PC against Google AI Studio, usually within the hour.'}</p>
-     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" disabled=${busy} onClick=${create}>${busy ? 'Queueing…' : 'Queue'}</button></div><//>`;
+  return html`<${Modal} title=${nw.video_id ? 'Ask for an asset for this video' : nw.poster_id ? 'Ask for art for this poster' : 'Ask for an asset'} onClose=${onClose}>
+     <div class="row"><div class="sp"><label>Clinic</label><select value=${nw.client_id} onChange=${e => set('client_id', e.target.value)}>${CLIENTS.slice(1).map(([id, n]) => html`<option value=${id}>${n}</option>`)}</select></div>
+      <div class="sp"><label>What kind</label><select value=${nw.kind} onChange=${e => set('kind', e.target.value)}><option value="image">Picture</option><option value="video">Video clip</option><option value="voice">Nepali voice line</option></select></div></div>
+     <label>${voice ? 'The line to speak, in Nepali' : 'What do you need? Plain words are fine.'}</label>
+     <textarea style="min-height:120px" value=${nw.brief} placeholder=${voice ? 'आजै सम्पर्क गर्नुहोस्।' : 'A tired-looking Nepali woman in her fifties, for the thyroid poster'} onInput=${e => set('brief', e.target.value)}></textarea>
+     <p class="meta" style="margin:10px 0 0">${voice
+       ? 'Spoken by the worker on the clinic PC in the house voice, usually within the hour.'
+       : nw.kind === 'video' ? 'A clip costs credits. The art run writes the prompt from this, then the PC worker generates it.'
+       : 'Drawn in Google Flow, free. The daily art run turns this into a proper prompt — following the poster recipe and this clinic\'s art style — and you can see what it wrote before approving the picture.'}</p>
+     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" disabled=${busy} onClick=${create}>${busy ? 'Queueing…' : 'Queue it'}</button></div><//>`;
 }
 
 /* ---- post pack ------------------------------------------------------------
@@ -1105,16 +1115,14 @@ function SettingsPage({ me }) {
      <label>Make them this many days ahead</label><input type="number" min="0" max="7" value=${cur.lead_days ?? 2} onInput=${e => setK('lead_days', +e.target.value)}/>
      <label>Clinics</label>${CLIENTS.slice(1).map(([id, n]) => html`<label style="display:flex;gap:8px;align-items:center;margin:4px 0;color:var(--ink)"><input type="checkbox" checked=${clinicsOn.has(id)} onChange=${e => { const s2 = new Set(clinicsOn); e.target.checked ? s2.add(id) : s2.delete(id); setK('clinics', [...s2]); }}/> ${n}</label>`)}
      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink)"><input type="checkbox" checked=${cur.use_ai_art !== false} onChange=${e => setK('use_ai_art', e.target.checked)}/> Use AI-generated hero art (drawn in Google Flow, free; a run needs Chrome open on the clinic PC)</label>
-     <label>Image model</label><input value=${cur.image_model || ''} onInput=${e => setK('image_model', e.target.value)}/>
-     <label>Video model</label><input value=${cur.video_model || ''} onInput=${e => setK('video_model', e.target.value)}/>
      <p><button class="btn pri" disabled=${!p || saving} onClick=${save}>${saving ? 'Saving…' : 'Save settings'}</button></p></div>
     <div class="card"><h3>Clinics</h3>${d.c.map(c => html`<div class="list-row"><${Thumb} client=${c.id} size="s"/><div class="sp"><b>${c.name}</b><div class="meta">${c.skill} · template ${c.template}</div></div><a class="meta" href=${'https://drive.google.com/drive/folders/' + c.drive_folder_id} target="_blank" rel="noopener">Drive</a></div>`)}
-     <p class="meta" style="margin-top:10px">Phones, hours and addresses live in <span class="mono">E:\\FilmCraft\\_&lt;Client&gt;-Template\\brand\\brand.json</span> and <span class="mono">posters/themes.json</span>; change them there so videos and posters stay in step.</p></div></div>
+     <p class="meta" style="margin-top:10px">Phones, hours and addresses live in each clinic's template (<span class="mono">brand/brand.json</span>) and in <span class="mono">posters/themes.json</span>; change them there so videos and posters stay in step.</p></div></div>
    <div class="card" style="margin-top:20px"><h3>How the pieces run</h3><div class="feed">
-    <div><span class="dot"></span><div class="sp">Hourly sync on the PC: <span class="mono">_tools\\run_sync.cmd</span> pushes finished videos into the library and this app.</div></div>
-    <div><span class="dot" style="background:#7b4bd6"></span><div class="sp">Every morning 04:17 Nepal time: the poster engine (a scheduled Claude task) writes, draws and queues the day's posters for approval.</div></div>
-    <div><span class="dot" style="background:#7b4bd6"></span><div class="sp">AI worker on the PC: <span class="mono">_tools\\run_ai_worker.cmd</span> turns queued jobs into images, clips and voices via Google AI Studio.</div></div>
-    <div><span class="dot"></span><div class="sp">Apps Script every 5 min: links new Drive files so previews play here.</div></div></div></div>`;
+    <div><span class="dot" style="background:#7b4bd6"></span><div class="sp"><b>04:17 Nepal time, every morning.</b> The poster engine writes, researches and renders the day's posters, and asks for their art.</div></div>
+    <div><span class="dot" style="background:#7b4bd6"></span><div class="sp"><b>11:23 Nepal time, every morning.</b> The art run draws what was asked for in Google Flow, free, and re-renders the posters that were waiting. It needs the studio PC awake with Chrome open; if it is not, everything stays queued.</div></div>
+    <div><span class="dot"></span><div class="sp"><b>Hourly, on each machine.</b> Folders for videos started here get made, finished videos are pushed into the library and this app, thumbnails and review copies are uploaded, and the database is backed up.</div></div>
+    <div><span class="dot"></span><div class="sp"><b>At login.</b> The AI worker turns queued clips and voices into files. Pictures are not its job — they go to Flow.</div></div></div></div>`;
 }
 
 /* ------------------------------------------------ command palette */
