@@ -24,17 +24,17 @@ EOF
 }
 
 plist "com.filmcraft.sync" "$HERE/run_sync.command" \
-  "  <key>StartInterval</key><integer>3600</integer>"
+  "  <key>StartInterval</key><integer>900</integer>"
 plist "com.filmcraft.aiworker" "$HERE/run_ai_worker.command" \
   "  <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>"
 
 launchctl start com.filmcraft.sync
-{ echo "com.filmcraft.sync    hourly"; echo "com.filmcraft.aiworker at login"; \
+{ echo "com.filmcraft.sync    every 15 minutes"; echo "com.filmcraft.aiworker at login"; \
   launchctl list | grep filmcraft; } > "$HERE/tasks.status.txt" 2>&1
 
 echo
-echo "Both jobs registered and started. Posters, thumbnails and review copies"
-echo "appear in the app over the next few minutes."
+echo "Both jobs registered and started. The sync runs every 15 minutes, so a"
+echo "finished film reaches the app while you are still looking at it."
 echo
 read -n 1 -s -r -p "Press any key to close."
