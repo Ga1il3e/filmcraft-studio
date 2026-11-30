@@ -197,7 +197,11 @@ def run_once(env, db, drive):
             msg = str(e)[:900]
             status = "queued" if (j.get("attempts") or 0) < 2 and ("429" in msg or "503" in msg) else "failed"
             db.patch("asset_jobs", jid, {"status": status, "error": msg})
-            print("FAILED:", msg[:200])
+            print("FAILED:", msg if len(msg) < 1200 else msg[:1200] + " …", flush=True)
+            if "429" in msg and "limit: 0" in msg:
+                print("  ^ this model has no free quota: enable billing on the Google Cloud project\n"
+                      "    behind the API key, or set a different model in the app under Settings.",
+                      flush=True)
     return done
 
 

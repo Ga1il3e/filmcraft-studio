@@ -16,7 +16,21 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 
-def cutout(src, dst=None, thr=236, feather=1.2, pad=6):
+def fade_bottom(im, frac=0.16):
+    """A subject cropped by the frame ends in a hard horizontal line, which looks
+    pasted on. If the alpha still runs along the bottom edge, fade it out."""
+    a = np.asarray(im).copy()
+    h, w = a.shape[:2]
+    edge = a[h - 1, :, 3]
+    if (edge > 40).mean() < 0.12:        # it already ends inside the frame
+        return im
+    n = max(8, int(h * frac))
+    ramp = np.linspace(1.0, 0.0, n) ** 1.4
+    a[h - n:, :, 3] = (a[h - n:, :, 3] * ramp[:, None]).astype(np.uint8)
+    return Image.fromarray(a)
+
+
+def cutout(src, dst=None, thr=236, feather=1.2, pad=6, fade=True):
     im = Image.open(src).convert("RGBA")
     a = np.asarray(im)
     h, w = a.shape[:2]
@@ -50,6 +64,8 @@ def cutout(src, dst=None, thr=236, feather=1.2, pad=6):
     out = a.copy()
     out[:, :, 3] = np.asarray(am)
     im2 = Image.fromarray(out)
+    if fade:
+        im2 = fade_bottom(im2)
     box = im2.split()[3].point(lambda v: 255 if v > 8 else 0).getbbox()
     if box:
         x0, y0, x1, y1 = box
@@ -65,6 +81,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--thr", type=int, default=236); ap.add_argument("--feather", type=float, default=1.2)
+    ap.add_argument("--no-fade", action="store_true", help="keep a hard bottom edge")
     a = ap.parse_args()
-    im, kept = cutout(a.src, a.dst, a.thr, a.feather)
+    im, kept = cutout(a.src, a.dst, a.thr, a.feather, fade=not a.no_fade)
     print(f"{a.dst}: {im.size[0]}x{im.size[1]}, {kept}% kept")

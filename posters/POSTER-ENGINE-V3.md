@@ -37,25 +37,45 @@ Pick by what the content is, not by clinic. Each clinic has a default in
 - `icon`: a name from `posters/icons.py` (57 of them). It is also the fallback
   medallion shown until the hero art arrives, so always set it.
 
-## 3. Art — Claude directs, Nano Banana draws
-Google's API is not reachable from the cloud session, so generation runs on the PC
-(`_tools/ai_worker.py`, key from `sync.env` or `~/.flow-mcp/gemini-key`).
+## 3. Art — Claude directs, Nano Banana draws (through Flow)
 
-1. Claude writes the prompt and queues it:
-   `insert into asset_jobs (client_id, kind, purpose, prompt, style, aspect, model, poster_id)`
-   with `kind='image'`, `purpose='poster_hero'`, `model='gemini-2.5-flash-image'`,
-   `aspect` `3:4` for a person, `1:1` for an object.
-2. The worker generates and saves to `_assets/<Client>/Assets/<job id>.png`
-   (or the Drive library when it is mounted).
-3. Claude cuts the subject out — `python3 posters/cutout.py in.png out.png` — which
-   flood-fills the white from the border, so white inside the subject survives.
-4. The cut-out path goes in `hero.art` and the poster is rendered.
+**Google Flow is the art route, not the Gemini API.** Image generation on the Gemini
+API has no free tier at all — a free-tier key answers `limit: 0` for
+`gemini-2.5-flash-image` and every job 429s — while Flow makes images with Nano
+Banana Pro at **0 credits** on the user's existing Google plan, and with a newer
+model than the API offers. Flow runs in a Chrome window on the PC, through the
+`flow` MCP, so it needs that window signed in with a project open.
 
-**Prompt recipe.** One subject, one sentence of action, then the fixed tail:
+1. `flow_status` — confirm signed in; `flow_new_project` if none is open.
+2. `flow_generate` with `type: "image"`, `model: "Nano Banana Pro"`,
+   `aspect_ratio` `3:4` for a person or `1:1` for an object,
+   `download_quality: "upscaled"` (free 2K). Images cost 0 credits; **video does
+   cost credits**, so never queue video without saying the total first.
+3. Images land in `E:\FilmCraft\_flow-out\<project>\scene-NN.jpeg`. Stage them
+   into the session, then `python3 posters/cutout.py raw.jpeg work/art/x.png`.
+4. Put the cut-out path in the brief's `hero.art` and render.
+5. Record it: an `asset_jobs` row with `provider = 'google-flow'`, `status
+   'approved'`, the prompt, and `result_meta.credits = 0`; set the poster's
+   `hero_job_id` and `art_prompt`.
 
-> …, waist-up, three-quarter view, soft natural daylight from the left, photorealistic
-> editorial health photography, sharp focus, **pure white seamless background with no
-> shadow on the background, no text, no logos, no medicine, no props.**
+**Prompt recipe.** Ask for a *catalogue cut-out*, and never name furniture — a
+prompt that says "sitting on a sofa" and "pure white background" in the same breath
+returns a sofa, and the cut-out then keeps a grey rectangle:
+
+> Studio cut-out portrait of …, waist-up, static locked-off camera at eye level.
+> **They stand alone against a completely empty solid pure white background, like a
+> catalogue cut-out: no furniture, no floor line, no wall, no shadow anywhere on the
+> background, nothing behind them at all.** Even soft daylight. Photorealistic
+> documentary health photography. No text, no logos, no medicine.
+
+For an object, the same tail plus "no shadow under them, no reflection, no surface,
+no table, no gradient".
+
+**Cut-out thresholds** that worked: people 238, beauty portraits 232, 3D objects on a
+soft grey sweep 224. Check the result over a coloured background before using it —
+a halo or a grey rectangle means the threshold is too high or the prompt let a wall
+in. `cutout.py` also fades the bottom when the subject is cropped by the frame, so
+it does not end in a hard horizontal line.
 
 Per clinic (`themes.json → v3.art_style`):
 - **Pokhara Gastro** — a Nepali person, warm documentary photo, natural daylight.

@@ -210,10 +210,11 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
   box-shadow:0 14px 28px -16px rgba(0,0,0,.6)}}
 
 /* hero */
-.heroRow{{display:flex;align-items:flex-end;gap:18px;margin-top:-6px;position:relative;z-index:2}}
-.hero{{flex:0 0 auto;max-height:{int(h*0.30)}px}}
-.hero img{{max-height:{int(h*0.30)}px;max-width:{int(w*0.52)}px;object-fit:contain;
-  filter:drop-shadow(0 26px 34px rgba(10,30,70,.28))}}
+.heroRow{{display:flex;align-items:flex-end;gap:12px;margin:-18px -40px -10px;padding:0 18px;
+  position:relative;z-index:2}}
+.hero{{flex:0 0 auto}}
+.hero img{{max-height:{int(h*0.40)}px;max-width:{int(w*0.58)}px;object-fit:contain;display:block;
+  filter:drop-shadow(0 26px 34px rgba(10,30,70,.22))}}
 .medal{{width:{int(h*0.19)}px;height:{int(h*0.19)}px;border-radius:50%;display:flex;align-items:center;
   justify-content:center;color:{t['brand2']};background:radial-gradient(circle at 34% 30%,#fff,{t['panel_soft']});
   border:2px solid {t['panel_line']};box-shadow:0 24px 44px -26px rgba(10,30,70,.5)}}
@@ -222,7 +223,7 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
   filter:drop-shadow(0 22px 30px rgba(10,30,70,.25))}}
 
 /* panels */
-.body{{display:flex;flex-direction:column;gap:14px;margin-top:14px;position:relative;z-index:3}}
+.body{{display:flex;flex-direction:column;gap:14px;margin-top:10px;position:relative;z-index:3}}
 .grid2{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
 .panel{{background:{t['panel']};border:1.5px solid {t['panel_line']};border-radius:22px;
   padding:16px 16px 14px;box-shadow:0 18px 34px -26px rgba(10,30,70,.45)}}
