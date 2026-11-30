@@ -340,7 +340,7 @@ function Media({ d, cover, preview }) {
   if (rev) return html`<div class=${'player' + (wide ? ' wide' : '')}>
     <video src=${rev} poster=${d.thumb_url || ''} controls playsinline preload="metadata"></video>
     <span class="revtag">review copy</span></div>`;
-  if (!d.drive_file_id) return html`<div class=${'player' + (wide ? ' wide' : '')} style=${d.thumb_url ? `background:#000 center/contain no-repeat url(${JSON.stringify(d.thumb_url)})` : ''}><div style="padding:20px;background:rgba(0,0,0,.55);border-radius:10px">Not uploaded yet<div class="mono" style="margin-top:8px;color:#bbb">${d.drive_path}</div></div></div>`;
+  if (!d.drive_file_id) return html`<div class=${'player' + (wide ? ' wide' : '')} style=${d.thumb_url ? `background:#000 center/contain no-repeat url(${JSON.stringify(d.thumb_url)})` : ''}><div style="padding:20px;background:rgba(0,0,0,.55);border-radius:10px">No review copy yet<div style="margin-top:6px;font-size:13px;color:#ccc;max-width:320px">The clinic PC makes a 720p copy of each cut and uploads it here. Until it has, this file can only be opened from the Drive folder below.</div><div class="mono" style="margin-top:8px;color:#bbb">${d.drive_path}</div></div></div>`;
   const img = /\.(png|jpe?g|webp)$/i.test(d.file_name);
   return html`<div class=${'player' + (wide ? ' wide' : '')}>${img
     ? html`<img src=${'https://drive.google.com/thumbnail?id=' + encodeURIComponent(d.drive_file_id) + '&sz=w1200'} alt=${d.file_name}/>`
@@ -760,7 +760,7 @@ function Analytics({ client }) {
 
 /* ------------------------------------------------ settings */
 function SettingsPage({ me }) {
-  const [d, reload] = useData(async () => { const [s, c] = await Promise.all([q(sb.from('settings').select('*')), q(sb.from('clients').select('*').order('id'))]); return { s: Object.fromEntries(s.map(x => [x.key, x.value])), c }; }, [], { live: false });
+  const [d, reload] = useData(async () => { const [s, c] = await Promise.all([q(sb.from('settings').select('*')), q(sb.from('clients').select('*').order('id'))]); return { s: Object.fromEntries(s.map(x => [x.key, x.value])), at: Object.fromEntries(s.map(x => [x.key, x.updated_at])), c }; }, [], { live: false });
   const [p, setP] = useState(null);
   if (me.role !== 'admin') return html`<p class="empty">Only admins can change settings.</p>`;
   if (!d) return html`<h2>Settings</h2><${Skel} n=${2} h=${140}/>`;
@@ -768,7 +768,19 @@ function SettingsPage({ me }) {
   const setK = (k, v) => setP({ ...cur, [k]: v });
   const [save, saving] = useAction(async () => { await q(sb.from('settings').upsert({ key: 'posters', value: cur, updated_at: new Date().toISOString() })); toast('Saved. The next poster run uses these settings.'); setP(null); reload(); });
   const clinicsOn = new Set(cur.clinics || []);
+  /* The clinic PC makes the thumbnails, review copies and AI assets. When it
+     stops, the app just quietly stops filling in — so say so here. */
+  const hb = d.s.sync_status || null, hbAt = d.at.sync_status;
+  const mins = hbAt ? (Date.now() - new Date(hbAt)) / 6e4 : null;
+  const pcOk = mins != null && mins < 150;
   return html`<h2>Settings</h2><p class="sub">How the daily poster engine and the AI worker behave. Clinic facts (phones, hours, addresses) come from each video template's brand files.</p>
+   <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Clinic PC</h3>
+     ${!hbAt ? html`<p class="meta">The PC has not reported in yet. Run <span class="mono">_tools\\start_everything.cmd</span> on it once and it will check in every hour.</p>`
+     : html`<p style="margin:0 0 6px"><span class=${'st st-' + (pcOk ? 'approved' : 'changes_requested')}>${pcOk ? 'Running' : 'Not reporting'}</span>
+       <span class="meta" style="margin-left:8px">last heard from ${rel(hbAt)}${hb && hb.host ? ' · ' + hb.host : ''}</span></p>
+      <p class="meta" style="margin:0">${hb && hb.waiting ? `${hb.waiting} file(s) still waiting to upload. ` : 'Nothing waiting to upload. '}${hb && hb.drive_mounted ? 'Drive library is mirrored.' : 'Drive library is not mirrored, so files are archived on the PC only.'}</p>
+      ${!pcOk && html`<p class="meta" style="color:var(--bad);margin:6px 0 0">Thumbnails, review copies and AI assets will not appear until it runs again.</p>`}`}
+   </div>
    <div class="two"><div class="card"><h3>Daily posters</h3>
      <label>Posters per clinic per day</label><input type="number" min="0" max="3" value=${cur.per_day ?? 1} onInput=${e => setK('per_day', +e.target.value)}/>
      <label>Make them this many days ahead</label><input type="number" min="0" max="7" value=${cur.lead_days ?? 2} onInput=${e => setK('lead_days', +e.target.value)}/>

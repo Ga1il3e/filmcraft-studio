@@ -62,6 +62,14 @@ class DB:
         return req(f"{self.url}/rest/v1/{table}?id=eq.{row_id}", "PATCH",
                    json.dumps(body).encode(), {**self.h, "Prefer": "return=minimal"})
 
+    def heartbeat(self, body):
+        """Let the app say whether this PC is still doing its job."""
+        req(f"{self.url}/rest/v1/settings?on_conflict=key", "POST",
+            json.dumps({"key": "sync_status", "value": body,
+                        "updated_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+                        .isoformat(timespec="seconds")}).encode(),
+            {**self.h, "Prefer": "resolution=merge-duplicates,return=minimal"})
+
     def upload(self, path: Path, key: str):
         ct = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         body = path.read_bytes()
@@ -255,6 +263,14 @@ def main():
     except Exception as e:
         print(f"  relay table not drained: {type(e).__name__}: {e}")
     print(f"media: {n} file(s) uploaded" if n else "media: nothing new to upload")
+
+    # The app has no other way to tell a quiet PC from a stopped one.
+    try:
+        waiting = sum(1 for f in up.glob("*") if f.is_file())
+        db.heartbeat({"uploaded": n, "waiting": waiting, "drive_mounted": mounted,
+                      "host": os.environ.get("COMPUTERNAME") or os.uname().nodename})
+    except Exception as e:
+        print(f"  could not record the heartbeat: {type(e).__name__}: {e}")
 
 
 if __name__ == "__main__":
