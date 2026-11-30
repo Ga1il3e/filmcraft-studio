@@ -1,0 +1,113 @@
+[
+ {
+  "client": "Pokhara-Gastro",
+  "date": "2026-12-03",
+  "type": "infographic",
+  "slug": "constipation",
+  "title_ne": "[कब्जियत]",
+  "title_en": "(Constipation)",
+  "subtitle_ne": "दिसा राम्रोसँग नहुनु",
+  "banner_ne": "सामान्य समस्या मात्रै नहुन सक्छ !",
+  "panels": [
+   {
+    "title": "यसका लक्षणहरू",
+    "tone": "blue",
+    "cols": 3,
+    "items": [
+     {
+      "icon": "toilet",
+      "label": "दिसा गर्न गाह्रो हुने"
+     },
+     {
+      "icon": "calendar",
+      "label": "कम मात्रामा दिसा हुने"
+     },
+     {
+      "icon": "belly",
+      "label": "पेट फुल्ने (ब्युँडिने)"
+     }
+    ]
+   },
+   {
+    "title": "किन हुन्छ ?",
+    "tone": "blue",
+    "cols": 4,
+    "items": [
+     {
+      "icon": "water",
+      "label": "पानी कम पिउने"
+     },
+     {
+      "icon": "veg",
+      "label": "फाइबरयुक्त खाना कम खाने"
+     },
+     {
+      "icon": "sit",
+      "label": "धेरै बेरसम्म बसिरहने"
+     },
+     {
+      "icon": "run",
+      "label": "कम व्यायाम"
+     }
+    ]
+   },
+   {
+    "title": "के गर्ने ?",
+    "tone": "green",
+    "cols": 3,
+    "items": [
+     {
+      "icon": "bottle",
+      "label": "धेरै पानी पिउने"
+     },
+     {
+      "icon": "veg",
+      "label": "फाइबरयुक्त खाना खाने"
+     },
+     {
+      "icon": "shoe",
+      "label": "नियमित हिँडडुल गर्ने"
+     }
+    ]
+   },
+   {
+    "title": "के नगर्ने ?",
+    "tone": "red",
+    "cols": 3,
+    "items": [
+     {
+      "icon": "burger",
+      "label": "धेरै फास्टफुड नखाने"
+     },
+     {
+      "icon": "cheese",
+      "label": "धेरै प्रशोधित खाना नखाने"
+     },
+     {
+      "icon": "noPhone",
+      "label": "बेलैमा दिसा नरोकिने"
+     }
+    ]
+   }
+  ],
+  "alert": {
+   "title": "कहिले डाक्टरसँग परामर्श लिने ?",
+   "items": [
+    {
+     "icon": "blood",
+     "label": "रगत आउँदा"
+    },
+    {
+     "icon": "calendar",
+     "label": "धेरै दिनसम्म कब्जियत रहिरहेमा"
+    },
+    {
+     "icon": "warning",
+     "label": "पेट दुखाइ वा असहजता बढेमा"
+    }
+   ]
+  },
+  "source": "AGA · NIDDK",
+  "icon": "colon"
+ }
+]

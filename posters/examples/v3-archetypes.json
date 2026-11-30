@@ -1,0 +1,162 @@
+[
+ {
+  "client": "APL",
+  "date": "2026-12-03",
+  "type": "checklist",
+  "slug": "cholesterol-test",
+  "title_ne": "कोलेस्ट्रोल [टेस्ट]",
+  "subtitle_ne": "तपाईंको मुटुको स्वास्थ्यको साँचो साथी",
+  "panels": [
+   {
+    "kind": "list",
+    "items": [
+     {
+      "icon": "heart",
+      "label": "मुटुको स्वास्थ्य जाँच"
+     },
+     {
+      "icon": "shield",
+      "label": "जोखिम पहिचान"
+     },
+     {
+      "icon": "clock",
+      "label": "समयमै सचेतना"
+     },
+     {
+      "icon": "report",
+      "label": "उही दिन रिपोर्ट"
+     }
+    ]
+   }
+  ],
+  "cta_ne": "आजै आफ्नो कोलेस्ट्रोल जाँच गराउनुहोस्।",
+  "source": "2026 ACC/AHA Dyslipidemia Guideline",
+  "icon": "heart"
+ },
+ {
+  "client": "Kesar-Medispa",
+  "date": "2026-12-03",
+  "type": "beauty",
+  "slug": "winter-dry-skin",
+  "title_ne": "जाडोमा छाला [सुख्खा] किन हुन्छ ?",
+  "title_en": "Winter Dry Skin",
+  "subtitle_ne": "फुट्ने र चिलाउने समस्या छ?",
+  "panels": [
+   {
+    "title": "किन हुन्छ ?",
+    "tone": "blue",
+    "cols": 2,
+    "items": [
+     {
+      "icon": "snow",
+      "label": "चिसो र सुख्खा मौसम"
+     },
+     {
+      "icon": "shower",
+      "label": "धेरै तातो पानीले नुहाउने"
+     },
+     {
+      "icon": "wind",
+      "label": "चिसो हावा"
+     },
+     {
+      "icon": "soap",
+      "label": "कडा साबुन"
+     }
+    ]
+   },
+   {
+    "title": "के गर्ने ?",
+    "tone": "green",
+    "cols": 2,
+    "items": [
+     {
+      "icon": "drop",
+      "label": "नियमित moisturizer"
+     },
+     {
+      "icon": "thermo",
+      "label": "न्यानो पानीले मात्र"
+     },
+     {
+      "icon": "spf",
+      "label": "दिनमा sunscreen"
+     },
+     {
+      "icon": "bottle",
+      "label": "पर्याप्त पानी पिउने"
+     }
+    ]
+   }
+  ],
+  "alert": {
+   "title": "कहिले dermatologist कहाँ जाने ?",
+   "items": [
+    {
+     "icon": "warning",
+     "label": "लगातार चिलाउने"
+    },
+    {
+     "icon": "face",
+     "label": "दुख्ने गरी फुट्ने"
+    },
+    {
+     "icon": "cross",
+     "label": "रातो भई सुन्निने"
+    }
+   ]
+  },
+  "cta_ne": "आजै परामर्शका लागि सम्पर्क गर्नुहोस्।",
+  "icon": "face"
+ },
+ {
+  "client": "Gandaki-Health-Care",
+  "date": "2026-12-03",
+  "type": "checklist",
+  "slug": "winter-bp",
+  "title_ne": "जाडोमा [रक्तचाप] बढ्न सक्छ",
+  "subtitle_ne": "ज्येष्ठ नागरिकले विशेष ध्यान दिनुपर्ने",
+  "panels": [
+   {
+    "kind": "list",
+    "items": [
+     {
+      "icon": "bp",
+      "label": "नियमित रक्तचाप नाप्नुहोस्"
+     },
+     {
+      "icon": "thermo",
+      "label": "न्यानो लुगा लगाउनुहोस्"
+     },
+     {
+      "icon": "shoe",
+      "label": "दिनमा हल्का हिँडडुल"
+     },
+     {
+      "icon": "veg",
+      "label": "नुन कम, तरकारी बढी"
+     }
+    ]
+   }
+  ],
+  "alert": {
+   "title": "तुरुन्तै डाक्टर भेट्नुपर्ने",
+   "items": [
+    {
+     "icon": "warning",
+     "label": "छाती दुख्ने"
+    },
+    {
+     "icon": "brain",
+     "label": "टाउको दुख्ने वा रिंगटा"
+    },
+    {
+     "icon": "heart",
+     "label": "सास फेर्न गाह्रो"
+    }
+   ]
+  },
+  "cta_ne": "बुकिङका लागि सम्पर्क गर्नुहोस्।",
+  "icon": "bp"
+ }
+]

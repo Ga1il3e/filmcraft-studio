@@ -1,0 +1,92 @@
+[
+{"_id":"842350fe-80de-4c1f-91cb-ba248863b8ed","client":"APL","date":"2026-12-01","type":"event","slug":"world-aids-day","icon":"blood",
+ "title_ne":"विश्व एड्स दिवस","title_en":"World AIDS Day · 1 Dec","subtitle_ne":"HIV छ कि छैन, थाहा पाउने एउटै उपाय: जाँच",
+ "banner_ne":"धेरैजसोमा सुरुमा कुनै लक्षण देखिँदैन !",
+ "panels":[{"kind":"list","items":[
+   {"icon":"drop","label":"सानो रगत नमुनाबाट जाँच हुन्छ"},
+   {"icon":"clock","label":"समयमै थाहा पाए लामो र स्वस्थ जीवन सम्भव"},
+   {"icon":"shield","label":"रिपोर्ट पूर्ण रूपमा गोप्य राखिन्छ"},
+   {"icon":"stethoscope","label":"कुन जाँच चाहिन्छ, डाक्टरसँग सल्लाह लिनुहोस्"}]}],
+ "cta_ne":"आजै सम्पर्क गर्नुहोस्।","source":"WHO · HIV fact sheet"},
+
+{"_id":"f62cb78f-2187-4678-aab4-d646e5bd07e1","client":"Pokhara-Gastro","date":"2026-12-01","type":"myth_fact","slug":"fatty-liver-myths","icon":"liver",
+ "title_ne":"कलेजोमा [बोसो]","title_en":"Fatty Liver","subtitle_ne":"के साँचो, के भ्रम?",
+ "panels":[
+  {"title":"भ्रम","tone":"red","cols":1,"items":[
+    {"icon":"cross","label":"रक्सी नपिउनेलाई कलेजोमा बोसो लाग्दैन"},
+    {"icon":"cross","label":"कलेजो बिग्रिए सुरुमै दुख्छ"}]},
+  {"title":"यथार्थ","tone":"green","cols":1,"items":[
+    {"icon":"check","label":"मोटोपन, सुगर र कोलेस्ट्रोल पनि मुख्य कारण हुन्"},
+    {"icon":"check","label":"सुरुमा प्रायः लक्षण हुँदैन, जाँचबाट मात्र थाहा हुन्छ"}]}],
+ "alert":{"title":"कहिले जाँच गराउने ?","items":[
+   {"icon":"scale","label":"तौल बढी भएमा"},
+   {"icon":"drop","label":"सुगर वा कोलेस्ट्रोल भएमा"},
+   {"icon":"belly","label":"दाहिने पेट भारी लागेमा"}]},
+ "cta_ne":"परामर्शका लागि सम्पर्क गर्नुहोस्।","source":"AASLD · MASLD (fatty liver) guidance"},
+
+{"_id":"88ae23aa-0e26-476d-8d2a-92e362ca3b8d","client":"Kesar-Medispa","date":"2026-12-01","type":"did_you_know","slug":"winter-shower","icon":"shower",
+ "title_ne":"जाडोमा लामो तातो पानी छालाको [दुस्मन]","title_en":"Winter Showers",
+ "subtitle_ne":"नुहाउने समय ५–१० मिनेट मात्र राख्नुहोस्",
+ "panels":[
+  {"title":"किन ?","tone":"blue","cols":2,"items":[
+    {"icon":"thermo","label":"मन्तातो पानीले प्राकृतिक तेल जोगिन्छ"},
+    {"icon":"soap","label":"कडा साबुनले छाला सुख्खा बनाउँछ"}]},
+  {"title":"के गर्ने ?","tone":"green","cols":2,"items":[
+    {"icon":"drop","label":"नुहाएपछि तुरुन्तै moisturizer"},
+    {"icon":"lips","label":"ओठलाई lip balm दिनमा पटक–पटक"}]}],
+ "cta_ne":"चिलाउने वा फुट्ने बढे dermatologist सँग परामर्श गर्नुहोस्।","source":"American Academy of Dermatology (AAD)"},
+
+{"_id":"0ffa9047-8c29-454a-a6e8-dded012d4e95","client":"Gandaki-Health-Care","date":"2026-12-01","type":"tips","slug":"winter-elderly","icon":"heart",
+ "title_ne":"जाडोमा [ज्येष्ठ नागरिक] को ख्याल","subtitle_ne":"घरमै गर्न सकिने चार कुरा",
+ "panels":[{"kind":"list","items":[
+   {"icon":"wind","label":"बन्द कोठामा कोइला वा ग्यास हिटर नबाल्नुहोस्, हावा आउजाउ गराउनुहोस्"},
+   {"icon":"thermo","label":"न्यानो लुगा, विशेष गरी टाउको, हात र खुट्टा"},
+   {"icon":"bottle","label":"तिर्खा नलागे पनि पानी पिउनुहोस्"},
+   {"icon":"bp","label":"उच्च रक्तचाप वा सुगर भए नियमित जाँच गराउनुहोस्"}]}],
+ "cta_ne":"बुकिङका लागि सम्पर्क गर्नुहोस्।","source":"WHO · cold weather and health"},
+
+{"_id":"ed483efd-d0d7-473b-bcbb-b72666412626","client":"APL","date":"2026-12-02","type":"research","slug":"lpa-once-in-life","icon":"drop",
+ "title_ne":"जीवनमा एकपटक [Lp(a)] जाँच","title_en":"New ACC/AHA Guideline 2026",
+ "subtitle_ne":"२०२६ को कोलेस्ट्रोल निर्देशिकाले सबै वयस्कलाई सिफारिस गरेको",
+ "panels":[{"kind":"list","items":[
+   {"icon":"drop","label":"Lp(a) रगतमा हुने एक प्रकारको बोसो कण हो"},
+   {"icon":"shield","label":"धेरैजसो वंशाणुगत हुन्छ, सामान्य लिपिड जाँचमा प्रायः पर्दैन"},
+   {"icon":"heart","label":"परिवारमा सानै उमेरमा मुटुरोग भए झन् महत्त्वपूर्ण"},
+   {"icon":"stethoscope","label":"कुन जाँच चाहिन्छ, डाक्टरसँग सल्लाह लिनुहोस्"}]}],
+ "cta_ne":"आजै सम्पर्क गर्नुहोस्।","source":"2026 ACC/AHA Dyslipidemia Guideline"},
+
+{"_id":"b822a545-a9be-4cf1-89b1-fdea5f244982","client":"Gandaki-Health-Care","date":"2026-12-02","type":"research","slug":"who-child-obesity-guideline","icon":"scale",
+ "title_ne":"बालबालिकाको [मोटोपना]","title_en":"WHO guideline, October 2026",
+ "subtitle_ne":"सन् १९९० देखि ५–१९ वर्षकामा मोटोपना २% बाट ८% पुग्यो",
+ "panels":[{"kind":"list","items":[
+   {"icon":"veg","label":"पहिलो उपाय: सन्तुलित खाना, खेलकुद र बानी सुधार"},
+   {"icon":"run","label":"परिवार सँगै बदलिँदा बच्चालाई सजिलो हुन्छ"},
+   {"icon":"noPhone","label":"मोबाइलका कार्यक्रम अभिभावकको निगरानीमा मात्र"},
+   {"icon":"stethoscope","label":"तौलको चिन्ता भए डाक्टरसँग जाँच गराउनुहोस्"}]}],
+ "cta_ne":"बुकिङका लागि सम्पर्क गर्नुहोस्।","source":"WHO guideline, October 2026"},
+
+{"_id":"ff9a7667-53a3-4f5a-ba6e-93e287af2540","client":"Kesar-Medispa","date":"2026-12-02","type":"research","slug":"sunscreen-price-study","icon":"sun",
+ "title_ne":"महँगो होइन, [नियमित] sunscreen ले जोगाउँछ","title_en":"JAMA Dermatology 2026",
+ "subtitle_ne":"उस्तै SPF को मूल्यमा १७ गुणासम्म फरक",
+ "panels":[
+  {"title":"कसरी छान्ने ?","tone":"blue","cols":2,"items":[
+    {"icon":"spf","label":"SPF 30+ र broad-spectrum"},
+    {"icon":"sun","label":"जाडोमा पनि हरेक दिन"}]},
+  {"title":"थप सुरक्षा","tone":"green","cols":2,"items":[
+    {"icon":"shield","label":"टोपी र लामो बाहुला"},
+    {"icon":"face","label":"दाग बढे परामर्श"}]}],
+ "cta_ne":"आजै परामर्शका लागि सम्पर्क गर्नुहोस्।","source":"JAMA Dermatology 2026 · AAD"},
+
+{"_id":"0ff42384-d63f-45e1-b809-5ff3c7a370d5","client":"Pokhara-Gastro","date":"2026-12-02","type":"research","slug":"colorectal-screening-45","icon":"colon",
+ "title_ne":"४५ वर्ष पुगेपछि [आन्द्राको] क्यान्सर जाँच","title_en":"American Cancer Society 2026",
+ "subtitle_ne":"लक्षण नभए पनि नियमित जाँच गर्नुपर्छ",
+ "panels":[{"kind":"list","items":[
+   {"icon":"report","label":"दिसा जाँच (FIT) हरेक वर्ष, वा कोलोनोस्कोपी १० वर्षमा एकपटक"},
+   {"icon":"scope","label":"दिसा वा रगत जाँच पोजिटिभ आए कोलोनोस्कोपी गर्नैपर्छ"},
+   {"icon":"heart","label":"परिवारमा यो क्यान्सर भए डाक्टरसँग चाँडै सल्लाह"}]}],
+ "alert":{"title":"ढिला नगर्नुहोस्","items":[
+   {"icon":"blood","label":"दिसामा रगत देखिए"},
+   {"icon":"toilet","label":"दिसाको बानी फेरिए"},
+   {"icon":"scale","label":"कारणबिनै तौल घटे"}]},
+ "cta_ne":"परामर्शका लागि सम्पर्क गर्नुहोस्।","source":"American Cancer Society, CA Cancer J Clin 2026"}
+]
