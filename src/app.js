@@ -343,7 +343,7 @@ function NewVideo({ client, onClose, onDone }) {
     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" disabled=${busy} onClick=${create}>${busy ? 'Starting…' : 'Start video'}</button></div><//>`;
 }
 
-function Library({ client }) {
+function Library({ client, me }) {
   const [term, setTerm] = useState(''); const [st, setSt] = useState(''); const [arch, setArch] = useState(false);
   const [nw, setNw] = useState(false);
   const [page, setPage] = useState(0); const PER = 60;
@@ -361,7 +361,7 @@ function Library({ client }) {
   const rows = d.filter(v => (arch || v.status !== 'archived') && (!st || v.status === st) && (!term || (v.title + ' ' + v.folder).toLowerCase().includes(term.toLowerCase())));
   const more = d0.count > d.length;
   const waiting = d.filter(v => v.scaffold_pending).length;
-  return html`<div class="row"><h2 class="sp">Videos</h2><button class="btn pri" onClick=${() => setNw(true)}>New video</button></div>
+  return html`<div class="row"><h2 class="sp">Videos</h2>${me && me.role === 'admin' && html`<button class="btn pri" onClick=${() => setNw(true)}>New video</button>`}</div>
    <p class="sub">${rows.length} shown${d0.count > d.length ? ` · ${d0.count} in total` : ''}.${waiting ? ` ${waiting} waiting for its folder to be made on the archive machine.` : ''}</p>
    <div class="row" style="margin-bottom:12px"><input style="max-width:280px" placeholder="Search title or folder" value=${term} onInput=${e => setTerm(e.target.value)}/>
     <select style="max-width:200px" value=${st} onChange=${e => setSt(e.target.value)}><option value="">All statuses</option>${Object.entries(STATUS).slice(0, 9).map(([k, n]) => html`<option value=${k}>${n}</option>`)}</select>
@@ -1138,7 +1138,7 @@ function App() {
   const nav = [['', 'Today', 'today'], ['queue', 'Review queue', 'queue'], ['videos', 'Videos', 'videos'], ['posters', 'Daily posters', 'posters'], ['publish', 'Publish', 'publish'], ['ai', 'AI studio', 'ai'], ['calendar', 'Calendar', 'calendar'], ['requests', 'Change requests', 'requests'], ['activity', 'Activity', 'activity'], ['analytics', 'Analytics', 'analytics'], ...(me.role === 'admin' ? [['team', 'Team', 'team'], ['settings', 'Settings', 'settings']] : [])];
   let body;
   if (page === 'videos' && parts[1]) body = html`<${VideoDetail} id=${parts[1]} me=${me} key=${parts[1]}/>`;
-  else body = { '': html`<${Dashboard} client=${client} me=${me}/>`, queue: html`<${Queue} client=${client}/>`, videos: html`<${Library} client=${client}/>`, posters: html`<${Posters} client=${client} me=${me}/>`, calendar: html`<${Calendar} client=${client} me=${me}/>`, requests: html`<${Requests} client=${client} me=${me}/>`, team: html`<${Team} me=${me}/>`, ai: html`<${Jobs} client=${client} me=${me}/>`, publish: html`<${Publish} client=${client} me=${me}/>`, activity: html`<${Activity} client=${client}/>`, analytics: html`<${Analytics} client=${client}/>`, settings: html`<${SettingsPage} me=${me}/>` }[page] || html`<p class="empty">Page not found.</p>`;
+  else body = { '': html`<${Dashboard} client=${client} me=${me}/>`, queue: html`<${Queue} client=${client}/>`, videos: html`<${Library} client=${client} me=${me}/>`, posters: html`<${Posters} client=${client} me=${me}/>`, calendar: html`<${Calendar} client=${client} me=${me}/>`, requests: html`<${Requests} client=${client} me=${me}/>`, team: html`<${Team} me=${me}/>`, ai: html`<${Jobs} client=${client} me=${me}/>`, publish: html`<${Publish} client=${client} me=${me}/>`, activity: html`<${Activity} client=${client}/>`, analytics: html`<${Analytics} client=${client}/>`, settings: html`<${SettingsPage} me=${me}/>` }[page] || html`<p class="empty">Page not found.</p>`;
   const showChips = !(page === 'videos' && parts[1]) && !['team', 'settings'].includes(page);
   return html`<div class="shell">
     <a class="skip" href="#main">Skip to content</a>
