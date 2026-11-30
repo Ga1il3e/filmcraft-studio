@@ -225,8 +225,22 @@ async function q(p, { retries = 2, quiet = false } = {}) {
     if (!retryable || i === retries || typeof p !== 'function') break;
     await sleep(400 * (i + 1));
   }
-  if (!quiet) toast(last.message, true);
+  if (!quiet) { toast(last.message, true); last.shown = true; }
   throw last;
+}
+/* One tap means one row. A slow connection used to let an impatient second tap
+   file the same change request, schedule the same post or queue the same job
+   twice; a running action refuses to start again and says so on the button. */
+function useAction(fn) {
+  const [busy, setBusy] = useState(false);
+  const run = async (...a) => {
+    if (busy) return;
+    setBusy(true);
+    try { return await fn(...a); }
+    catch (e) { if (!(e && e.shown)) toast((e && e.message) || 'Something went wrong', true); }
+    finally { setBusy(false); }
+  };
+  return [run, busy];
 }
 /* Irreversible things ask first, in the app's own voice. */
 let askSet = null;
@@ -270,10 +284,20 @@ const bus = new EventTarget();
 let liveStarted = false;
 function startLive() {
   if (liveStarted) return; liveStarted = true;
-  let t = null;
-  sb.channel('studio-live').on('postgres_changes', { event: '*', schema: 'public' }, payload => {
-    clearTimeout(t); t = setTimeout(() => bus.dispatchEvent(new CustomEvent('change', { detail: payload })), 400);
-  }).subscribe();
+  let t = null, ch = null;
+  const fire = detail => { clearTimeout(t); t = setTimeout(() => bus.dispatchEvent(new CustomEvent('change', { detail })), 400); };
+  const open = () => { ch = sb.channel('studio-live-' + Date.now()).on('postgres_changes', { event: '*', schema: 'public' }, fire).subscribe(); };
+  open();
+  /* A phone that slept comes back with a dead socket, and the page then sits
+     there looking current while it is hours old. On waking, reopen the channel
+     and refetch everything on screen. */
+  const revive = () => {
+    if (document.hidden || !navigator.onLine) return;
+    if (!ch || ch.state !== 'joined') { try { ch && sb.removeChannel(ch); } catch {} open(); }
+    fire({ woke: true });
+  };
+  addEventListener('visibilitychange', revive);
+  addEventListener('online', revive);
 }
 function useData(fn, deps, { live = true } = {}) {
   const [d, setD] = useState(null); const [n, setN] = useState(0); const [err, setErr] = useState(null);
@@ -512,12 +536,12 @@ function CaptionEditor({ cap, platform, admin, onSaved }) {
   useEffect(() => setC({ ...blank, ...(cap || {}) }), [cap?.id, cap?.updated_at, platform]);
   const set = k => e => setC({ ...c, [k]: e.target.value });
   const dirty = ['body', 'hashtags', 'first_comment', 'cover_text'].some(k => (c[k] || '') !== ((cap || {})[k] || ''));
-  async function save() {
+  const [save, saving] = useAction(async () => {
     const row = { body: c.body, hashtags: c.hashtags, first_comment: c.first_comment || null, cover_text: c.cover_text || null };
     if (cap?.id) await q(sb.from('captions').update(row).eq('id', cap.id));
     else await q(sb.from('captions').insert({ ...row, video_id: c.video_id, platform }));
     toast('Caption saved'); onSaved();
-  }
+  });
   const full = (c.body || '') + (c.hashtags ? '\n\n' + c.hashtags : '');
   const first = (c.body || '').split('\n')[0];
   return html`<div>
@@ -530,7 +554,7 @@ function CaptionEditor({ cap, platform, admin, onSaved }) {
     ${platform === 'facebook' && html`<label>First comment (pin it)</label><textarea readOnly=${!admin} style="min-height:70px" value=${c.first_comment || ''} onInput=${set('first_comment')}></textarea>`}
     ${platform === 'tiktok' && html`<label>Cover text</label><input readOnly=${!admin} value=${c.cover_text || ''} onInput=${set('cover_text')}/>`}
     ${c.notes && html`<p class="meta" style="white-space:pre-wrap">${c.notes.replace(/\*\*/g, '')}</p>`}
-    ${admin && html`<p><button class="btn pri" disabled=${!dirty} onClick=${save}>Save caption</button></p>`}
+    ${admin && html`<p><button class="btn pri" disabled=${!dirty || saving} onClick=${save}>${saving ? 'Saving…' : 'Save caption'}</button></p>`}
   </div>`;
 }
 
@@ -541,23 +565,24 @@ function Modal({ title, children, onClose }) {
 }
 function RequestChanges({ target, me, onDone, onClose }) {
   const [body, setBody] = useState(''); const [tc, setTc] = useState(''); const [err, setErr] = useState('');
-  async function go() {
+  const [go, busy] = useAction(async () => {
     if (!body.trim()) return setErr('Describe what should change');
     if (tc && parseTc(tc) == null) return setErr('Timecode looks like 0:42');
     await q(sb.from('change_requests').insert({ ...target, body: body.trim(), timecode_s: parseTc(tc), requested_by: me.user_id }));
     toast('Change request sent'); onDone();
-  }
+  });
   return html`<${Modal} title="Request changes" onClose=${onClose}>
     <label>What should change?</label><textarea style="min-height:120px" value=${body} onInput=${e => { setBody(e.target.value); setErr(''); }}></textarea>
     <label>At (optional, m:ss)</label><input value=${tc} placeholder="0:42" onInput=${e => { setTc(e.target.value); setErr(''); }}/>
     ${err && html`<p style="color:var(--bad);font-size:14px">${err}</p>`}
-    <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" onClick=${go}>Send request</button></div>
+    <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" disabled=${busy} onClick=${go}>${busy ? 'Sending…' : 'Send request'}</button></div>
   <//>`;
 }
 function ScheduleDlg({ target, deliverables, posted, onDone, onClose, existing }) {
   const [pf, setPf] = useState('facebook'); const [when, setWhen] = useState(''); const [url, setUrl] = useState(''); const [del, setDel] = useState(''); const [err, setErr] = useState('');
-  async function go() {
+  const [go, busy] = useAction(async () => {
     if (!posted && !when) return setErr('Pick a date and time');
+    if (!posted && new Date(when) < new Date()) return setErr('That time has already passed');
     if (posted) {
       const ex = (existing || []).find(s => s.platform === pf && !s.posted_at);
       const row = { posted_at: new Date().toISOString(), post_url: url || null };
@@ -566,14 +591,14 @@ function ScheduleDlg({ target, deliverables, posted, onDone, onClose, existing }
       await q(sb.from('schedule').insert({ ...target, platform: pf, scheduled_for: new Date(when).toISOString(), deliverable_id: del || null }));
     }
     onDone(posted ? 'posted' : 'scheduled');
-  }
+  });
   return html`<${Modal} title=${posted ? 'Mark as posted' : 'Schedule a post'} onClose=${onClose}>
     <label>Platform</label><select value=${pf} onChange=${e => setPf(e.target.value)}>${PLATFORMS.map(([k, n]) => html`<option value=${k}>${n}</option>`)}</select>
     ${posted ? html`<label>Post link (optional)</label><input value=${url} onInput=${e => setUrl(e.target.value)} placeholder="https://facebook.com/…"/>`
       : html`<label>Date and time</label><input type="datetime-local" value=${when} onInput=${e => { setWhen(e.target.value); setErr(''); }}/>
       ${deliverables && html`<label>File</label><select value=${del} onChange=${e => setDel(e.target.value)}><option value="">Master</option>${deliverables.filter(d => d.kind === 'cutdown').map(d => html`<option value=${d.id}>${d.label || d.file_name}</option>`)}</select>`}`}
     ${err && html`<p style="color:var(--bad);font-size:14px">${err}</p>`}
-    <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" onClick=${go}>${posted ? 'Mark posted' : 'Schedule'}</button></div>
+    <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" disabled=${busy} onClick=${go}>${busy ? 'Saving…' : posted ? 'Mark posted' : 'Schedule'}</button></div>
   <//>`;
 }
 
@@ -792,7 +817,7 @@ function Jobs({ client, me }) {
   const counts = {}; d.forEach(j => counts[j.status] = (counts[j.status] || 0) + 1);
   async function set(j, status, extra = {}) { await q(sb.from('asset_jobs').update({ status, ...extra }).eq('id', j.id)); reload(); }
   const res = j => (j.result_url || j.result_drive_file_id) ? (j.kind === 'image' ? html`<img src=${j.result_url || dimg(j.result_drive_file_id, 400)} style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000" alt=""/>` : html`<a class="btn sm" href=${j.result_url || ('https://drive.google.com/file/d/' + j.result_drive_file_id + '/view')} target="_blank" rel="noopener">Open result</a>`)
-    : j.result_drive_path ? html`<span class="meta" title=${(j.result_meta && j.result_meta.local_path) || j.result_drive_path}>${j.result_meta && j.result_meta.staged_local ? 'Made, waiting on the PC for Drive' : 'Saved on the PC, linking to Drive…'}</span>` : html`<div class="player" style="width:120px;aspect-ratio:16/9;border-radius:10px;font-size:12px">${j.status === 'queued' ? 'Waiting for the PC worker' : j.status === 'running' ? 'Generating…' : '—'}</div>`;
+    : j.result_drive_path ? html`<span class="meta" title=${(j.result_meta && j.result_meta.local_path) || j.result_drive_path}>${j.result_meta && j.result_meta.staged_local ? 'Made, waiting on the PC for Drive' : 'Saved on the PC, linking to Drive…'}</span>` : html`<div class="player" style="width:120px;aspect-ratio:16/9;border-radius:10px;font-size:12px">${j.status === 'queued' ? (j.provider === 'google-flow' ? 'Waiting for a Flow run' : 'Waiting for the PC worker') : j.status === 'running' ? 'Generating…' : '—'}</div>`;
   return html`<div class="row"><h2 class="sp">AI studio</h2>${admin && html`<button class="btn pri" onClick=${() => setNw({ kind: 'image', purpose: 'poster_hero', aspect: '16:9', client_id: client || 'APL', prompt: '' })}>New job</button>`}</div>
    <p class="sub">Claude directs; Google Flow draws with Nano Banana Pro at no credit cost. Clips (Veo) and voices (Gemini TTS) are generated by the worker on the clinic PC.</p>
    <div class="chips">${['', 'queued', 'running', 'done', 'approved', 'failed', 'rejected'].map(st => html`<button class=${'chip' + (f === st ? ' on' : '')} onClick=${() => setF(st)}>${st ? STATUS[st] : 'All'}${st && counts[st] ? ` (${counts[st]})` : ''}</button>`)}</div>
@@ -813,12 +838,17 @@ function Jobs({ client, me }) {
 
 function NewJob({ init, me, onClose, onDone }) {
   const [nw, setNw] = useState(init);
-  async function create() {
+  /* Images go to Google Flow, which draws them at no credit cost but needs a
+     person at the PC with Flow open; clips and voices go to the PC worker,
+     which runs unattended against Google AI Studio. */
+  const flow = nw.kind === 'image';
+  const [create, busy] = useAction(async () => {
     if (!nw.prompt?.trim()) return toast('Write a prompt', true);
-    const { error } = await sb.from('asset_jobs').insert({ client_id: nw.client_id || null, kind: nw.kind, purpose: nw.purpose, prompt: nw.prompt.trim(), aspect: nw.aspect, video_id: nw.video_id || null, poster_id: nw.poster_id || null, params: nw.params || {},
-      model: nw.kind === 'video' ? 'veo-3.1-fast-generate-preview' : nw.kind === 'voice' ? 'gemini-2.5-flash-preview-tts' : 'gemini-2.5-flash-image', requested_by: me.email });
-    if (error) return toast(error.message, true); toast('Job queued for the PC worker'); onDone();
-  }
+    await q(sb.from('asset_jobs').insert({ client_id: nw.client_id || null, kind: nw.kind, purpose: nw.purpose, prompt: nw.prompt.trim(), aspect: nw.aspect, video_id: nw.video_id || null, poster_id: nw.poster_id || null, params: nw.params || {},
+      provider: flow ? 'google-flow' : 'google-ai-studio',
+      model: nw.kind === 'video' ? 'veo-3.1-fast-generate-preview' : nw.kind === 'voice' ? 'gemini-2.5-flash-preview-tts' : 'Nano Banana Pro', requested_by: me.email }));
+    toast(flow ? 'Queued for the next Flow run' : 'Job queued for the PC worker'); onDone();
+  });
   return html`<${Modal} title=${nw.video_id ? 'Queue an AI asset for this video' : 'New AI job'} onClose=${onClose}>
      <div class="row"><div class="sp"><label>Clinic</label><select value=${nw.client_id} onChange=${e => setNw({ ...nw, client_id: e.target.value })}>${CLIENTS.slice(1).map(([id, n]) => html`<option value=${id}>${n}</option>`)}</select></div>
       <div class="sp"><label>Kind</label><select value=${nw.kind} onChange=${e => setNw({ ...nw, kind: e.target.value, aspect: e.target.value === 'video' ? '9:16' : nw.aspect, purpose: e.target.value === 'video' ? 'video_clip' : e.target.value === 'voice' ? 'voice_over' : nw.purpose })}><option value="image">Image (Nano Banana)</option><option value="video">Video clip (Veo)</option><option value="voice">Voice (Gemini TTS)</option></select></div></div>
@@ -826,7 +856,9 @@ function NewJob({ init, me, onClose, onDone }) {
       <div class="sp"><label>Aspect</label><select value=${nw.aspect} onChange=${e => setNw({ ...nw, aspect: e.target.value })}>${['16:9', '9:16', '1:1', '4:5', '3:4'].map(x => html`<option value=${x}>${x}</option>`)}</select></div>
       ${nw.kind === 'voice' && html`<div class="sp"><label>Voice</label><select value=${nw.params?.voice || 'Kore'} onChange=${e => setNw({ ...nw, params: { ...nw.params, voice: e.target.value } })}>${['Kore', 'Sulafat', 'Aoede', 'Charon', 'Puck', 'Zephyr'].map(x => html`<option value=${x}>${x}</option>`)}</select></div>`}</div>
      <label>${nw.kind === 'voice' ? 'Text to speak (Nepali)' : 'Prompt (English works best; no text, logos or medicine packs; never a real doctor or the real clinic)'}</label><textarea style="min-height:130px" value=${nw.prompt} onInput=${e => setNw({ ...nw, prompt: e.target.value })}></textarea>
-     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" onClick=${create}>Queue</button></div><//>`;
+     <p class="meta" style="margin:10px 0 0">${flow ? 'Drawn in Google Flow (Nano Banana Pro) — no credits. It waits here until someone runs the Flow batch on the clinic PC with Chrome open.'
+       : 'Generated by the worker on the clinic PC against Google AI Studio, usually within the hour.'}</p>
+     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" disabled=${busy} onClick=${create}>${busy ? 'Queueing…' : 'Queue'}</button></div><//>`;
 }
 /* ------------------------------------------------ publish today */
 function Publish({ client, me }) {
@@ -916,17 +948,17 @@ function SettingsPage({ me }) {
   if (!d) return html`<h2>Settings</h2><${Skel} n=${2} h=${140}/>`;
   const cur = p || d.s.posters || {};
   const setK = (k, v) => setP({ ...cur, [k]: v });
-  async function save() { await q(sb.from('settings').upsert({ key: 'posters', value: cur, updated_at: new Date().toISOString() })); toast('Saved. The next poster run uses these settings.'); setP(null); reload(); }
+  const [save, saving] = useAction(async () => { await q(sb.from('settings').upsert({ key: 'posters', value: cur, updated_at: new Date().toISOString() })); toast('Saved. The next poster run uses these settings.'); setP(null); reload(); });
   const clinicsOn = new Set(cur.clinics || []);
   return html`<h2>Settings</h2><p class="sub">How the daily poster engine and the AI worker behave. Clinic facts (phones, hours, addresses) come from each video template's brand files.</p>
    <div class="two"><div class="card"><h3>Daily posters</h3>
      <label>Posters per clinic per day</label><input type="number" min="0" max="3" value=${cur.per_day ?? 1} onInput=${e => setK('per_day', +e.target.value)}/>
      <label>Make them this many days ahead</label><input type="number" min="0" max="7" value=${cur.lead_days ?? 2} onInput=${e => setK('lead_days', +e.target.value)}/>
      <label>Clinics</label>${CLIENTS.slice(1).map(([id, n]) => html`<label style="display:flex;gap:8px;align-items:center;margin:4px 0;color:var(--ink)"><input type="checkbox" checked=${clinicsOn.has(id)} onChange=${e => { const s2 = new Set(clinicsOn); e.target.checked ? s2.add(id) : s2.delete(id); setK('clinics', [...s2]); }}/> ${n}</label>`)}
-     <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink)"><input type="checkbox" checked=${cur.use_ai_art !== false} onChange=${e => setK('use_ai_art', e.target.checked)}/> Use AI-generated hero art (needs the PC worker and a Google AI Studio key)</label>
+     <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink)"><input type="checkbox" checked=${cur.use_ai_art !== false} onChange=${e => setK('use_ai_art', e.target.checked)}/> Use AI-generated hero art (drawn in Google Flow, free; a run needs Chrome open on the clinic PC)</label>
      <label>Image model</label><input value=${cur.image_model || ''} onInput=${e => setK('image_model', e.target.value)}/>
      <label>Video model</label><input value=${cur.video_model || ''} onInput=${e => setK('video_model', e.target.value)}/>
-     <p><button class="btn pri" disabled=${!p} onClick=${save}>Save settings</button></p></div>
+     <p><button class="btn pri" disabled=${!p || saving} onClick=${save}>${saving ? 'Saving…' : 'Save settings'}</button></p></div>
     <div class="card"><h3>Clinics</h3>${d.c.map(c => html`<div class="list-row"><${Thumb} client=${c.id} size="s"/><div class="sp"><b>${c.name}</b><div class="meta">${c.skill} · template ${c.template}</div></div><a class="meta" href=${'https://drive.google.com/drive/folders/' + c.drive_folder_id} target="_blank" rel="noopener">Drive</a></div>`)}
      <p class="meta" style="margin-top:10px">Phones, hours and addresses live in <span class="mono">E:\\FilmCraft\\_&lt;Client&gt;-Template\\brand\\brand.json</span> and <span class="mono">posters/themes.json</span>; change them there so videos and posters stay in step.</p></div></div>
    <div class="card" style="margin-top:20px"><h3>How the pieces run</h3><div class="feed">

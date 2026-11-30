@@ -172,9 +172,14 @@ def promote_staged(db, drive):
 
 # ---------------------------------------------------------------- main loop
 def run_once(env, db, drive):
-    jobs = db.get("asset_jobs?status=eq.queued&order=created_at.asc&limit=10")
+    # Images are drawn in Google Flow (free), which a person drives from Chrome;
+    # this worker must leave those jobs alone rather than burn them against the
+    # paid API, which has no free tier for images and answers 429 limit: 0.
+    jobs = db.get("asset_jobs?status=eq.queued&provider=neq.google-flow&order=created_at.asc&limit=10")
     if not jobs:
-        print("no queued jobs"); return 0
+        waiting = db.get("asset_jobs?status=eq.queued&provider=eq.google-flow&select=id")
+        print(f"no queued jobs for this worker" + (f" ({len(waiting)} waiting for a Flow run)" if waiting else ""))
+        return 0
     done = 0
     for j in jobs:
         jid = j["id"]; kind = j["kind"]
