@@ -31,6 +31,26 @@ function toast(msg, err, action) {
   toastTimer = setTimeout(() => toastSet && toastSet(null), action ? 9000 : err ? 6000 : 2500);
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* One unchanging URL means a browser - and an installed home-screen copy in
+   particular - can hold a build for days without anyone noticing. Every build
+   is stamped, the stamp is published beside the page, and the app compares
+   them on wake and every ten minutes. */
+const BUILD = (document.querySelector('meta[name=build]') || {}).content || 'dev';
+function watchForUpdate(onStale) {
+  let stopped = false;
+  const check = async () => {
+    if (stopped || document.hidden || !navigator.onLine) return;
+    try {
+      const r = await fetch('version.txt?cb=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const live = (await r.text()).trim();
+      if (live && BUILD !== 'dev' && live !== BUILD) { stopped = true; onStale(live); }
+    } catch { /* offline, or the file is not published yet: try again later */ }
+  };
+  check();
+  setInterval(check, 600000);
+  addEventListener('visibilitychange', check);
+}
 /* A dropped connection on a phone should not look like an empty page: retry the
    read twice, quietly, before giving up. */
 async function q(p, { retries = 2, quiet = false } = {}) {
@@ -956,6 +976,7 @@ function SettingsPage({ me }) {
      <p><button class="btn pri" disabled=${!p || saving} onClick=${save}>${saving ? 'Saving…' : 'Save settings'}</button></p></div>
     <div class="card"><h3>Clinics</h3>${d.c.map(c => html`<div class="list-row"><${Thumb} client=${c.id} size="s"/><div class="sp"><b>${c.name}</b><div class="meta">${c.skill} · template ${c.template}</div></div><a class="meta" href=${'https://drive.google.com/drive/folders/' + c.drive_folder_id} target="_blank" rel="noopener">Drive</a></div>`)}
      <p class="meta" style="margin-top:10px">Phones, hours and addresses live in each clinic's template (<span class="mono">brand/brand.json</span>) and in <span class="mono">posters/themes.json</span>; change them there so videos and posters stay in step.</p></div></div>
+   <p class="meta" style="margin:-6px 0 14px">This studio is build <span class="mono">${BUILD}</span>.</p>
    <div class="card" style="margin-top:20px"><h3>How the pieces run</h3><div class="feed">
     <div><span class="dot" style="background:#7b4bd6"></span><div class="sp"><b>04:17 Nepal time, every morning.</b> The poster engine writes, researches and renders the day's posters, and asks for their art.</div></div>
     <div><span class="dot" style="background:#7b4bd6"></span><div class="sp"><b>11:23 Nepal time, every morning.</b> The art run draws what was asked for in Google Flow, free, and re-renders the posters that were waiting. It needs the studio PC awake with Chrome open; if it is not, everything stays queued.</div></div>
@@ -1141,6 +1162,8 @@ function App() {
   const [t, setT] = useState(null); toastSet = setT; const [menu, setMenu] = useState(false);
   const [confirmDlg, setConfirmDlg] = useState(null); askSet = setConfirmDlg;
   const [online, setOnline] = useState(navigator.onLine !== false);
+  const [stale, setStale] = useState(null);
+  useEffect(() => watchForUpdate(setStale), []);
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
     addEventListener('online', on); addEventListener('offline', off);
@@ -1181,6 +1204,9 @@ function App() {
      ${showChips && html`<${Chips} value=${client} onChange=${setClient}/>`}${body}</main>
     ${pal && html`<${Palette} pages=${nav} onClose=${() => setPal(false)}/>`}
     ${!online && html`<div class="offline" role="status">You are offline. Changes will fail until the connection is back.</div>`}
+    ${stale && html`<div class="offline" role="status" style="background:#1f5f3a;top:${!online ? '42px' : '0'}">
+      A newer version of the studio is ready.
+      <button class="btn sm" style="margin-left:10px" onClick=${() => location.reload()}>Reload</button></div>`}
     ${t && html`<div class=${'toast' + (t.err ? ' err' : '')} role="status">${t.msg}
       ${t.action && html`<button class="btn sm" onClick=${() => { const a = t.action; setT(null); a(); }}>Undo</button>`}</div>`}
     ${confirmDlg && html`<${Confirm} dlg=${confirmDlg} onDone=${() => setConfirmDlg(null)}/>`}

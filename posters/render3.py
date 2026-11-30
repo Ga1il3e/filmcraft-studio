@@ -223,6 +223,16 @@ def footer_bar(t, theme):
 def css(t, w, h, story):
     g1, g2, g3 = t["bg"]
     base = 1 if not story else 1.04
+    # The bleed photograph and the header column are measured from one pair of
+    # numbers, because a clinic's logo sitting on the photograph is the single
+    # thing that makes a poster look unfinished. PAD is the page padding, GUT
+    # the clear gutter between picture and words; COL is what is left, and both
+    # the brand mark and the headline are held inside it.
+    PAD = int(40 * base)
+    GUT = int(w * 0.035)
+    BLEED_W = int(w * 0.47)
+    BLEED_H = int(h * 0.365)
+    COL = w - BLEED_W - PAD - GUT
     return f"""
 *{{margin:0;padding:0;box-sizing:border-box}}
 html,body{{width:{w}px;height:{h}px}}
@@ -258,19 +268,21 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .hero img{{max-height:{int(h*0.40)}px;max-width:{int(w*0.58)}px;object-fit:contain;display:block;
   filter:drop-shadow(0 26px 34px rgba(10,30,70,.22))}}
 /* a photograph that runs off the top and side edges, the way the clinics do it */
-.bleed{{position:absolute;top:0;height:{int(h*0.365)}px;width:{int(w*0.54)}px;z-index:1;overflow:hidden}}
+.bleed{{position:absolute;top:0;height:{BLEED_H}px;width:{BLEED_W}px;z-index:1;overflow:hidden}}
 .bleed.right{{right:0;border-bottom-left-radius:{int(w*0.22)}px}}
 .bleed.left{{left:0;border-bottom-right-radius:{int(w*0.22)}px}}
 .bleed img{{width:100%;height:100%;object-fit:cover;object-position:center 22%}}
 .bleed::after{{content:"";position:absolute;inset:0;
-  background:linear-gradient(to left,rgba(255,255,255,0) 48%,{t['bg'][1]}cc 86%,{t['bg'][1]} 100%)}}
-.bleed.left::after{{background:linear-gradient(to right,rgba(255,255,255,0) 48%,{t['bg'][1]}cc 86%,{t['bg'][1]} 100%)}}
+  background:linear-gradient(to left,rgba(255,255,255,0) 38%,{t['bg'][1]}cc 80%,{t['bg'][1]} 100%)}}
+.bleed.left::after{{background:linear-gradient(to right,rgba(255,255,255,0) 38%,{t['bg'][1]}cc 80%,{t['bg'][1]} 100%)}}
 /* with a photo bleeding into the top right, the words take the left column and
    the body starts below the picture, the way the clinics lay it out */
-.hasbleed .head{{display:block;min-height:{int(h*0.365)-52}px}}
-.hasbleed .title{{max-width:{int(w*0.44)}px;margin:0;text-align:left}}
+.hasbleed .head{{display:block;min-height:{BLEED_H - 52}px}}
+.hasbleed .title{{max-width:{COL}px;margin:0;text-align:left}}
+.hasbleed .brandrow{{max-width:{COL}px}}
+.hasbleed .title .en,.hasbleed .title .sub{{max-width:{COL}px}}
 .bleed-left .title{{margin-left:auto;text-align:right}}
-.bleed-left .brandrow{{justify-content:flex-end}}
+.bleed-left .brandrow{{justify-content:flex-end;margin-left:auto}}
 .bleed-left .rule{{margin-left:auto}}
 .bleed-left .head{{text-align:right}}
 .hasbleed .title h1{{font-size:56px}}
