@@ -116,6 +116,16 @@ re-rendered before it reaches the app; it is never shipped "to be fixed later".
 
 `--sheet contact.jpg` builds the contact sheet used for check 10.
 
+**Two layout traps the renderer already handles, worth knowing about.**
+`transform: scale()` shrinks the picture but not the layout box, so a scaled page
+used to push its own footer off the canvas — the poster rendered with no phone
+number. And scaling below about 0.9 pulls everything toward the centre, leaving
+indented white margins that read as a broken template. So the fit script takes the
+room out of the hero's overlap with the panels first (up to 46% of the hero's
+height, the way the clinics' own posters stack a person behind a card), and only
+scales after that. A poster still below 0.9 has too much content: cut a cell or a
+line rather than letting it shrink.
+
 ## 5. Where the files go
 Feed 1080×1350 and story 1080×1920 per poster, into `out/<Client>/`. Upload to
 Drive when it is mounted, and always to Supabase Storage (`media` bucket) via

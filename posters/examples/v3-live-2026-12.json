@@ -276,7 +276,7 @@
   "slug": "sunscreen-price-study",
   "icon": "sun",
   "hero": {
-   "art": "work/spots/scene-01.png"
+   "art": "work/art/scene-13.png"
   },
   "title_ne": "महँगो होइन, [नियमित] sunscreen ले जोगाउँछ",
   "title_en": "JAMA Dermatology 2026",
@@ -346,7 +346,7 @@
      },
      {
       "img": "examples/spots/scene-20.png",
-      "label": "परिवारमा यो क्यान्सर भए डाक्टरसँग चाँडै सल्लाह"
+      "label": "परिवारमा क्यान्सर भए चाँडै सल्लाह"
      }
     ]
    }
@@ -356,7 +356,7 @@
    "items": [
     {
      "img": "examples/spots/scene-28.png",
-     "label": "दिसामा रगत देखिए"
+     "label": "दिसामा रगत"
     },
     {
      "img": "examples/spots/scene-27.png",
@@ -364,7 +364,7 @@
     },
     {
      "img": "examples/spots/scene-07.png",
-     "label": "कारणबिनै तौल घटे"
+     "label": "तौल घटे"
     }
    ]
   },

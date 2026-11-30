@@ -363,6 +363,16 @@ def page(b, theme, t, size, base: Path):
    const room=()=>page.clientHeight-foot.offsetHeight-{44 if not story else 46};
    // Only ever shrink: scaling up overflows the width, because the page is a
    // fixed canvas. Slack at the bottom is taken up by the body's own spacing.
+   // Scaling the whole page below about 0.9 makes it shrink toward the centre and
+   // read as indented. The clinics' posters instead let the hero overlap the panels,
+   // so take the room out of that overlap first and only scale if it is still tight.
+   const heroRow=fit.querySelector('.heroRow');
+   if(heroRow){{
+     const hh=heroRow.offsetHeight, cap=Math.round(hh*0.46);
+     for(let up=0; up<cap && fit.getBoundingClientRect().height>room(); up+=8){{
+       heroRow.style.marginBottom=(-10-up)+'px';
+     }}
+   }}
    let s=1;
    for(let i=0;i<48 && fit.getBoundingClientRect().height>room();i++){{ s-=0.015; fit.style.transform='scale('+s+')'; }}
    // transform:scale shrinks the picture but NOT the layout box, so the footer was
