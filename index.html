@@ -156,6 +156,21 @@ main>*{animation:rise .35s ease both}.card,.list-row{animation:rise .4s ease bot
 .player video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:inherit}
 .revtag{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;
   letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;pointer-events:none}
+.offline{position:fixed;left:0;right:0;top:0;z-index:40;background:#8a2b2b;color:#fff;
+  text-align:center;padding:7px 14px;font-size:14px;font-weight:600}
+.dlgwrap{position:fixed;inset:0;background:rgba(8,24,20,.45);backdrop-filter:blur(3px);
+  display:grid;place-items:center;z-index:50;padding:20px}
+.dlg{max-width:440px;width:100%;padding:24px}
+.toast .btn{margin-left:12px;padding:4px 12px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:16px;top:16px;z-index:60;background:var(--card);padding:10px 16px;border-radius:12px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.linkish{background:none;border:0;color:var(--acc);font-size:14px;cursor:pointer;text-decoration:underline;padding:6px}
+.clinics{display:flex;gap:5px;flex-wrap:wrap}
+.ctick{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:3px 9px;
+  border-radius:999px;border:1.5px solid var(--line);cursor:pointer;background:var(--card)}
+.ctick.on{background:var(--soft);border-color:var(--acc);color:var(--acc)}
+.ctick input{width:auto;margin:0;accent-color:var(--acc)}
 </style>
 <script type="importmap">{"imports":{
  "preact":"https://esm.sh/preact@10.24.3","preact/hooks":"https://esm.sh/preact@10.24.3/hooks",
@@ -191,8 +206,33 @@ const iso = d => d.toISOString().slice(0, 10);
 const parseTc = t => { if (!t) return null; const m = String(t).trim().match(/^(\d+):(\d{1,2})$/); return m ? +m[1] * 60 + +m[2] : (isNaN(+t) ? null : +t); };
 
 let toastSet = null;
-function toast(msg, err) { toastSet && toastSet({ msg, err }); setTimeout(() => toastSet && toastSet(null), err ? 6000 : 2500); }
-async function q(p) { const { data, error } = await p; if (error) { toast(error.message, true); throw error; } return data; }
+let toastTimer = null;
+function toast(msg, err, action) {
+  clearTimeout(toastTimer);
+  toastSet && toastSet({ msg, err, action });
+  toastTimer = setTimeout(() => toastSet && toastSet(null), action ? 9000 : err ? 6000 : 2500);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* A dropped connection on a phone should not look like an empty page: retry the
+   read twice, quietly, before giving up. */
+async function q(p, { retries = 2, quiet = false } = {}) {
+  let last;
+  for (let i = 0; i <= retries; i++) {
+    const { data, error } = await (typeof p === 'function' ? p() : p);
+    if (!error) return data;
+    last = error;
+    const retryable = !error.code || /network|timeout|fetch|503|502|429/i.test(error.message || '');
+    if (!retryable || i === retries || typeof p !== 'function') break;
+    await sleep(400 * (i + 1));
+  }
+  if (!quiet) toast(last.message, true);
+  throw last;
+}
+/* Irreversible things ask first, in the app's own voice. */
+let askSet = null;
+function ask(title, body, confirmLabel = 'Yes, continue', danger = false) {
+  return new Promise(res => askSet && askSet({ title, body, confirmLabel, danger, res }));
+}
 /* A Drive image only loads for a viewer signed into that Drive account, so every
    image the app shows is also uploaded to Supabase Storage; Drive is the fallback. */
 const dimg = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
@@ -236,10 +276,18 @@ function startLive() {
   }).subscribe();
 }
 function useData(fn, deps, { live = true } = {}) {
-  const [d, setD] = useState(null); const [n, setN] = useState(0);
-  useEffect(() => { let ok = true; fn().then(x => ok && setD(x)).catch(() => ok && setD(undefined)); return () => { ok = false; }; }, [...deps, n]);
+  const [d, setD] = useState(null); const [n, setN] = useState(0); const [err, setErr] = useState(null);
+  useEffect(() => { let ok = true; setErr(null);
+    fn().then(x => ok && setD(x)).catch(e => { if (ok) { setD(undefined); setErr(e); } });
+    return () => { ok = false; }; }, [...deps, n]);
   useEffect(() => { if (!live) return; const f = () => setN(x => x + 1); bus.addEventListener('change', f); return () => bus.removeEventListener('change', f); }, [live]);
-  return [d, () => setN(x => x + 1)];
+  return [d, () => setN(x => x + 1), err];
+}
+function Failed({ err, retry }) {
+  return html`<div class="card center" style="padding:30px;text-align:center">
+    <h3 style="margin:0 0 6px">Could not load this</h3>
+    <p class="meta" style="margin:0 0 14px">${(err && err.message) || 'The connection dropped.'}</p>
+    <button class="btn pri" onClick=${retry}>Try again</button></div>`;
 }
 const Skel = ({ n = 3, h = 88 }) => html`<div class="skel-wrap" aria-busy="true">${Array.from({ length: n }, () => html`<div class="skel" style=${`height:${h}px`}></div>`)}</div>`;
 const TYPE_LABEL = { event: 'Event day', myth_fact: 'Myth vs fact', did_you_know: 'Did you know?', tips: 'Tips', research: 'New research', spotlight: 'Service spotlight', greeting: 'Greeting', info: 'Information' };
@@ -249,9 +297,42 @@ const St = ({ s }) => html`<span class=${'st st-' + s}>${STATUS[s] || s}</span>`
 const Chips = ({ value, onChange }) => html`<div class="chips">${CLIENTS.map(([id, n]) => html`<button class=${'chip' + (value === id ? ' on' : '')} onClick=${() => onChange(id)}>${n}</button>`)}</div>`;
 
 /* ------------------------------------------------ login */
+function ResetPassword() {
+  const [pw, setPw] = useState(''); const [pw2, setPw2] = useState('');
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [done, setDone] = useState(false);
+  async function go(e) {
+    e.preventDefault(); setErr('');
+    if (pw.length < 8) return setErr('Use at least 8 characters.');
+    if (pw !== pw2) return setErr('The two passwords do not match.');
+    setBusy(true);
+    const { error } = await sb.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    setDone(true); setTimeout(() => { location.hash = '#/'; }, 1600);
+  }
+  if (done) return html`<div class="center"><div class="card"><h2>Password changed</h2>
+    <p class="sub">Taking you to the app…</p></div></div>`;
+  return html`<div class="center"><form class="card" onSubmit=${go} noValidate>
+    <h2>Choose a new password</h2><p class="sub">At least 8 characters.</p>
+    <label for="np">New password</label><input id="np" type="password" value=${pw} onInput=${e => setPw(e.target.value)} autocomplete="new-password"/>
+    <label for="np2">Repeat it</label><input id="np2" type="password" value=${pw2} onInput=${e => setPw2(e.target.value)} autocomplete="new-password"/>
+    ${err && html`<p style="color:var(--bad);font-size:14px">${err}</p>`}
+    <p><button class="btn pri" style="width:100%" disabled=${busy}>${busy ? 'Saving…' : 'Save password'}</button></p>
+  </form></div>`;
+}
+
 function Login() {
   const [mode, setMode] = useState('in'); const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [note, setNote] = useState('');
+  async function forgot() {
+    setErr(''); setNote('');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Type your email above first, then choose "Forgot password".');
+    setBusy(true);
+    const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname + '#/reset' });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    setNote('If that email has an account, a reset link is on its way. Open it on this device.');
+  }
   async function go(e) {
     e.preventDefault(); setErr(''); setNote('');
     if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Enter a valid email address');
@@ -261,6 +342,7 @@ function Login() {
       ? await sb.auth.signInWithPassword({ email: email.trim(), password: pw })
       : await sb.auth.signUp({ email: email.trim(), password: pw });
     setBusy(false);
+    if (!error && mode === 'in') { try { localStorage.setItem('fc.lastEmail', email.trim()); } catch {} }
     if (error) return setErr(error.message === 'Invalid login credentials' ? 'Wrong email or password. First time here? Choose "Create account".' : error.message);
     if (mode === 'up' && !data.session) setNote('Account created. Email confirmation is switched on in Supabase, so confirm from your inbox, or ask the admin to switch it off.');
   }
@@ -272,6 +354,7 @@ function Login() {
     ${mode === 'up' && html`<p class="meta">Use the email an admin invited. Other emails can create an account but see nothing.</p>`}
     ${err && html`<p style="color:var(--bad);font-size:14px">${err}</p>`}${note && html`<p style="font-size:14px">${note}</p>`}
     <p><button class="btn pri" style="width:100%" disabled=${busy}>${busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : 'Create account'}</button></p>
+    ${mode === 'in' && html`<p style="text-align:center;margin:0"><button type="button" class="linkish" onClick=${forgot}>Forgot password</button></p>`}
   </form></div>`;
 }
 
@@ -378,18 +461,31 @@ function Queue({ client }) {
 }
 function Library({ client }) {
   const [term, setTerm] = useState(''); const [st, setSt] = useState(''); const [arch, setArch] = useState(false);
-  const [d0] = useData(async () => { let v = sb.from('videos').select('*').order('concept_date', { ascending: false }); if (client) v = v.eq('client_id', client); const rows = await q(v); return { rows, th: await thumbMap(rows.map(x => x.id)) }; }, [client]);
+  const [page, setPage] = useState(0); const PER = 60;
+  useEffect(() => setPage(0), [client]);
+  const [d0, reloadLib, libErr] = useData(async () => {
+    let v = sb.from('videos').select('*', { count: 'exact' }).order('concept_date', { ascending: false }).range(0, (page + 1) * PER - 1);
+    if (client) v = v.eq('client_id', client);
+    const { data: rows, count, error } = await v;
+    if (error) throw error;
+    return { rows, count: count || rows.length, th: await thumbMap(rows.map(x => x.id)) };
+  }, [client, page]);
   const d = d0 && d0.rows;
+  if (libErr) return html`<h2>Videos</h2><${Failed} err=${libErr} retry=${reloadLib}/>`;
   if (!d) return html`<h2>Videos</h2><${Skel} n=${6} h=${64}/>`;
   const rows = d.filter(v => (arch || v.status !== 'archived') && (!st || v.status === st) && (!term || (v.title + ' ' + v.folder).toLowerCase().includes(term.toLowerCase())));
-  return html`<h2>Videos</h2><p class="sub">${rows.length} of ${d.length} videos.</p>
+  const more = d0.count > d.length;
+  return html`<h2>Videos</h2><p class="sub">${rows.length} shown${d0.count > d.length ? ` · ${d0.count} in total` : ''}.</p>
    <div class="row" style="margin-bottom:12px"><input style="max-width:280px" placeholder="Search title or folder" value=${term} onInput=${e => setTerm(e.target.value)}/>
     <select style="max-width:200px" value=${st} onChange=${e => setSt(e.target.value)}><option value="">All statuses</option>${Object.entries(STATUS).slice(0, 9).map(([k, n]) => html`<option value=${k}>${n}</option>`)}</select>
     <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:18px" checked=${arch} onChange=${e => setArch(e.target.checked)}/> show archived</label><span class="sp"></span>
     <button class="btn sm" onClick=${() => { const esc = x => '"' + String(x ?? '').replace(/"/g, '""') + '"'; const csv = [['client', 'folder', 'title', 'status', 'version', 'length_s', 'post_date'].join(','), ...rows.map(v => [v.client_id, v.folder, v.title, v.status, v.current_version, v.length_s, v.suggested_post_date].map(esc).join(','))].join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'filmcraft-videos.csv'; a.click(); }}>Export CSV</button></div>
    <div class="card" style="padding:0 8px"><table class="stack"><thead><tr><th>Video</th><th>Client</th><th>Status</th><th>Version</th><th>Length</th><th>Post</th></tr></thead><tbody>
    ${rows.map(v => html`<tr class="click" onClick=${() => location.hash = '/videos/' + v.id}><td><div class="tcell"><${Thumb} id=${d0.th[v.id]} client=${v.client_id} size="m"/><div><b>${v.title}</b><div class="meta">${v.folder}</div></div></div></td><td>${CLIENT_NAME[v.client_id]}</td><td><${St} s=${v.status}/></td><td>${v.current_version || '—'}</td><td>${fmtLen(v.length_s)}</td><td>${fmtDate(v.suggested_post_date)}</td></tr>`)}
-   </tbody></table></div>`;
+   </tbody></table></div>
+   ${!rows.length && html`<p class="empty">Nothing matches. Clear the search or the status filter.</p>`}
+   ${more && html`<p style="text-align:center;margin-top:14px">
+     <button class="btn" onClick=${() => setPage(page + 1)}>Load ${Math.min(60, d0.count - d.length)} more</button></p>`}`;
 }
 
 /* ------------------------------------------------ media */
@@ -507,9 +603,17 @@ function VideoDetail({ id, me }) {
   const { v } = d; const cur = sel ? d.dl.find(x => x.id === sel) : d.dl.find(x => x.kind === 'master') || d.dl[0];
   const open = d.holds.filter(h => !h.cleared).length;
   async function setStatus(s) {
+    const was = v.status;
+    const warn = { approved: ['Approve this video?', 'It moves to Publish and the clinic can be told it is ready.', 'Approve'],
+                   archived: ['Archive this video?', 'It leaves the queue and the lists. You can unarchive it later.', 'Archive'],
+                   posted:   ['Mark as posted?', 'This records it as live on social media.', 'Mark posted'] }[s];
+    if (warn && !await ask(warn[0], warn[1], warn[2], s === 'archived')) return;
     const { error } = await sb.from('videos').update({ status: s }).eq('id', id);
     if (error) return toast(error.message.includes('holds') ? 'Clear all holds first: ' + open + ' still open' : error.message, true);
-    toast(STATUS[s]); reload();
+    reload();
+    toast(STATUS[s], false, async () => {
+      await q(sb.from('videos').update({ status: was }).eq('id', id)); toast('Put back to ' + STATUS[was]); reload();
+    });
   }
   async function toggleHold(h) { await q(sb.from('holds').update({ cleared: !h.cleared }).eq('id', h.id)); reload(); }
   async function addHold() { if (!newHold.trim()) return; await q(sb.from('holds').insert({ video_id: id, text: newHold.trim() })); setNewHold(''); reload(); }
@@ -588,7 +692,16 @@ function Lightbox({ p, me, onClose, onChanged }) {
   useEffect(() => { const f = e => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
   const id = size === 'feed' ? p.feed_drive_file_id : p.story_drive_file_id;
   const url = size === 'feed' ? p.feed_url : p.story_url;
-  async function setStatus(st) { await q(sb.from('posters').update({ status: st }).eq('id', p.id)); toast(STATUS[st]); onChanged(); }
+  async function setStatus(st) {
+    const was = p.status;
+    const warn = { approved: ['Approve this poster?', 'It moves to Publish, ready to go out.', 'Approve'],
+                   archived: ['Archive this poster?', 'It leaves the board.', 'Archive'] }[st];
+    if (warn && !await ask(warn[0], warn[1], warn[2], st === 'archived')) return;
+    await q(sb.from('posters').update({ status: st }).eq('id', p.id)); onChanged();
+    toast(STATUS[st], false, async () => {
+      await q(sb.from('posters').update({ status: was }).eq('id', p.id)); toast('Put back to ' + STATUS[was]); onChanged();
+    });
+  }
   async function save() { await q(sb.from('posters').update({ caption_facebook: edit.caption_facebook, caption_instagram: edit.caption_instagram, caption_tiktok: edit.caption_tiktok, hashtags: edit.hashtags, headline: edit.headline, checks: edit.checks }).eq('id', p.id)); toast('Saved'); setEdit(null); onChanged(); }
   async function regen() {
     if (!prompt.trim()) return toast('Write what the picture should show', true);
@@ -638,7 +751,19 @@ function Posters({ client, me }) {
   const p = open && d.find(x => x.id === open);
   const today = iso(new Date());
   const toggle = id => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); };
-  async function bulk(st) { if (!sel.size) return; await q(sb.from('posters').update({ status: st }).in('id', [...sel])); toast(`${sel.size} posters → ${STATUS[st]}`); setSel(new Set()); reload(); }
+  async function bulk(st) {
+    if (!sel.size) return;
+    const ids = [...sel];
+    const prev = Object.fromEntries(d.filter(x => sel.has(x.id)).map(x => [x.id, x.status]));
+    if (!await ask(`${STATUS[st]}: ${ids.length} poster${ids.length > 1 ? 's' : ''}?`,
+                   'Check you have opened each one. Bulk approval is how an unread poster reaches a clinic.',
+                   STATUS[st], st === 'archived')) return;
+    await q(sb.from('posters').update({ status: st }).in('id', ids)); setSel(new Set()); reload();
+    toast(`${ids.length} posters → ${STATUS[st]}`, false, async () => {
+      for (const [pid, was] of Object.entries(prev)) await q(sb.from('posters').update({ status: was }).eq('id', pid));
+      toast('Put back'); reload();
+    });
+  }
   const setV = v => { setView(v); try { localStorage.setItem('fc-pview', v); } catch {} };
   const card = x => html`<div class=${'pc' + (sel.has(x.id) ? ' sel' : '')} key=${x.id} onClick=${() => setOpen(x.id)} style=${x.post_date === today ? 'border-color:var(--acc)' : ''}>
     ${admin && html`<input class="ck" type="checkbox" checked=${sel.has(x.id)} onClick=${e => e.stopPropagation()} onChange=${() => toggle(x.id)} aria-label="Select"/>`}
@@ -657,8 +782,10 @@ function Posters({ client, me }) {
 
 /* ------------------------------------------------ AI jobs */
 function Jobs({ client, me }) {
+  const [jobLimit, setJobLimit] = useState(60);
+  useEffect(() => setJobLimit(60), [client]);
   const admin = me.role === 'admin';
-  const [d, reload] = useData(async () => { let j = sb.from('asset_jobs').select('*,posters!asset_jobs_poster_id_fkey(headline,topic),videos(title)').order('created_at', { ascending: false }).limit(200); if (client) j = j.eq('client_id', client); return q(j); }, [client]);
+  const [d, reload] = useData(async () => { let j = sb.from('asset_jobs').select('*,posters!asset_jobs_poster_id_fkey(headline,topic),videos(title)').order('created_at', { ascending: false }).limit(jobLimit); if (client) j = j.eq('client_id', client); return q(j); }, [client, jobLimit]);
   const [f, setF] = useState(''); const [nw, setNw] = useState(null);
   if (!d) return html`<h2>AI studio</h2><${Skel} n=${4} h=${72}/>`;
   const rows = d.filter(j => !f || j.status === f);
@@ -667,7 +794,7 @@ function Jobs({ client, me }) {
   const res = j => (j.result_url || j.result_drive_file_id) ? (j.kind === 'image' ? html`<img src=${j.result_url || dimg(j.result_drive_file_id, 400)} style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000" alt=""/>` : html`<a class="btn sm" href=${j.result_url || ('https://drive.google.com/file/d/' + j.result_drive_file_id + '/view')} target="_blank" rel="noopener">Open result</a>`)
     : j.result_drive_path ? html`<span class="meta" title=${(j.result_meta && j.result_meta.local_path) || j.result_drive_path}>${j.result_meta && j.result_meta.staged_local ? 'Made, waiting on the PC for Drive' : 'Saved on the PC, linking to Drive…'}</span>` : html`<div class="player" style="width:120px;aspect-ratio:16/9;border-radius:10px;font-size:12px">${j.status === 'queued' ? 'Waiting for the PC worker' : j.status === 'running' ? 'Generating…' : '—'}</div>`;
   return html`<div class="row"><h2 class="sp">AI studio</h2>${admin && html`<button class="btn pri" onClick=${() => setNw({ kind: 'image', purpose: 'poster_hero', aspect: '16:9', client_id: client || 'APL', prompt: '' })}>New job</button>`}</div>
-   <p class="sub">Claude directs; Google AI Studio draws. Images (Nano Banana), clips (Veo) and voices (Gemini TTS) are generated by the worker on the clinic PC and land in the Drive library.</p>
+   <p class="sub">Claude directs; Google Flow draws with Nano Banana Pro at no credit cost. Clips (Veo) and voices (Gemini TTS) are generated by the worker on the clinic PC.</p>
    <div class="chips">${['', 'queued', 'running', 'done', 'approved', 'failed', 'rejected'].map(st => html`<button class=${'chip' + (f === st ? ' on' : '')} onClick=${() => setF(st)}>${st ? STATUS[st] : 'All'}${st && counts[st] ? ` (${counts[st]})` : ''}</button>`)}</div>
    ${!rows.length ? html`<p class="empty">No jobs yet. Posters queue their own art; or press New job.</p>` : rows.map(j => html`<div class="card" key=${j.id} style="margin-bottom:12px;padding:16px 20px"><div class="row" style="align-items:flex-start">
      ${res(j)}
@@ -680,7 +807,8 @@ function Jobs({ client, me }) {
        ${['queued', 'running'].includes(j.status) && html`<button class="btn sm" onClick=${() => set(j, 'cancelled')}>Cancel</button>`}
        <button class="btn sm" onClick=${() => setNw({ kind: j.kind, purpose: j.purpose, aspect: j.aspect, client_id: j.client_id || 'APL', prompt: j.prompt })}>Duplicate</button></div>`}
      </div></div></div>`)}
-   ${nw && html`<${NewJob} init=${nw} me=${me} onClose=${() => setNw(null)} onDone=${() => { setNw(null); reload(); }}/>`}`;
+   ${nw && html`<${NewJob} init=${nw} me=${me} onClose=${() => setNw(null)} onDone=${() => { setNw(null); reload(); }}/>`}
+   ${d.length >= jobLimit && html`<p style="text-align:center;margin-top:14px"><button class="btn" onClick=${() => setJobLimit(jobLimit + 120)}>Load older jobs</button></p>`}`;
 }
 
 function NewJob({ init, me, onClose, onDone }) {
@@ -717,6 +845,7 @@ function Publish({ client, me }) {
   const vcap = (vid, pf) => d.caps.find(c => c.video_id === vid && c.platform === pf);
   const files = vid => d.dl.filter(x => x.video_id === vid && ['master', 'cutdown', 'cover'].includes(x.kind));
   async function posted(target, platform) {
+    if (!await ask('Mark as posted on ' + platform + '?', 'This records it as live. Only do it once it really is.', 'Yes, it is live')) return;
     const ex = d.sched.find(s => s.platform === platform && ((target.video_id && s.video_id === target.video_id) || (target.poster_id && s.poster_id === target.poster_id)));
     const row = { posted_at: new Date().toISOString() };
     if (ex) await q(sb.from('schedule').update(row).eq('id', ex.id)); else await q(sb.from('schedule').insert({ ...target, platform, ...row }));
@@ -753,7 +882,13 @@ function Feed({ client, limit = 30 }) {
   return html`<div class="feed">${d.map(a => html`<div key=${a.id}><span class="dot" style=${a.kind.startsWith('request') ? 'background:var(--bad)' : a.kind.startsWith('job') ? 'background:#7b4bd6' : ''}></span>
     <div class="sp">${href(a) ? html`<a href=${href(a)} style="color:var(--ink)">${a.summary}</a>` : a.summary}<div class="meta">${a.actor_label || 'system'} · ${rel(a.at)}${a.client_id ? ' · ' + CLIENT_SHORT[a.client_id] : ''}</div></div></div>`)}</div>`;
 }
-function Activity({ client }) { return html`<h2>Activity</h2><p class="sub">Everything that changed, newest first.</p><div class="card"><${Feed} client=${client} limit=${150}/></div>`; }
+function Activity({ client }) {
+  const [n, setN] = useState(100);
+  useEffect(() => setN(100), [client]);
+  return html`<h2>Activity</h2><p class="sub">Everything that changed, newest first.</p>
+    <div class="card"><${Feed} client=${client} limit=${n}/></div>
+    <p style="text-align:center;margin-top:14px"><button class="btn" onClick=${() => setN(n + 200)}>Load older</button></p>`;
+}
 function Analytics({ client }) {
   const [d] = useData(async () => {
     const cf = x => client ? x.eq('client_id', client) : x;
@@ -891,28 +1026,99 @@ function Requests({ client, me }) {
 
 /* ------------------------------------------------ team */
 function Team({ me }) {
-  const [d, reload] = useData(async () => { const [m, i] = await Promise.all([q(sb.from('members').select('*').order('created_at')), q(sb.from('invites').select('*').order('created_at'))]); return { m, i }; }, []);
+  const [d, reload] = useData(async () => {
+    const [m, i, c] = await Promise.all([
+      q(sb.from('members').select('*').order('created_at')),
+      q(sb.from('invites').select('*').order('created_at')),
+      q(sb.from('clients').select('id,name').order('id'))]);
+    return { m, i, c };
+  }, []);
   const [email, setEmail] = useState(''); const [role, setRole] = useState('viewer'); const [err, setErr] = useState('');
   if (me.role !== 'admin') return html`<p class="empty">Only admins can manage the team.</p>`;
-  if (!d) return html`<p class="empty">Loading…</p>`;
+  if (!d) return html`<${Skel} n=${3} h=${90}/>`;
   const memberEmails = new Set(d.m.map(x => x.email.toLowerCase()));
-  async function invite(e) { e.preventDefault(); if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Enter a valid email'); await q(sb.from('invites').upsert({ email: email.trim().toLowerCase(), role })); setEmail(''); setErr(''); toast('Invited: they can sign in now'); reload(); }
-  async function setRoleM(x, r) { await q(sb.from('members').update({ role: r }).eq('user_id', x.user_id)); reload(); }
+  async function invite(e) {
+    e.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Enter a valid email');
+    await q(sb.from('invites').upsert({ email: email.trim().toLowerCase(), role }));
+    setEmail(''); setErr(''); toast('Invited: they can sign in now'); reload();
+  }
+  async function setRoleM(x, r) {
+    if (r === 'admin' && !await ask('Make ' + x.email + ' an admin?',
+        'Admins can approve, edit and publish everything, for every clinic.', 'Make admin')) return;
+    await q(sb.from('members').update({ role: r }).eq('user_id', x.user_id)); reload();
+  }
   async function setName(x, n) { await q(sb.from('members').update({ display_name: n || null }).eq('user_id', x.user_id)); reload(); }
-  return html`<h2>Team</h2><p class="sub">Admins edit and approve. Viewers can read, comment and request changes.</p>
-   <form class="card row" onSubmit=${invite} style="margin-bottom:16px"><input class="sp" style="min-width:220px" placeholder="email@example.com" value=${email} onInput=${e => { setEmail(e.target.value); setErr(''); }}/>
-    <select style="width:auto" value=${role} onChange=${e => setRole(e.target.value)}><option value="viewer">Viewer</option><option value="admin">Admin</option></select><button class="btn pri">Invite</button>${err && html`<span style="color:var(--bad);font-size:14px;width:100%">${err}</span>`}</form>
-   <div class="card" style="padding:0 8px"><table class="stack"><thead><tr><th>Email</th><th>Name</th><th>Role</th></tr></thead><tbody>
-    ${d.m.map(x => html`<tr><td>${x.email}</td><td><input value=${x.display_name || ''} onChange=${e => setName(x, e.target.value)} placeholder="Display name"/></td><td><select disabled=${x.user_id === me.user_id} value=${x.role} onChange=${e => setRoleM(x, e.target.value)}><option value="viewer">Viewer</option><option value="admin">Admin</option></select></td></tr>`)}
-    ${d.i.filter(x => !memberEmails.has(x.email.toLowerCase())).map(x => html`<tr><td>${x.email}</td><td class="meta">invited, not signed in yet</td><td>${x.role}</td></tr>`)}
+  async function toggleClinic(x, cid) {
+    const cur = x.client_ids || [];
+    const next = cur.includes(cid) ? cur.filter(v => v !== cid) : [...cur, cid];
+    await q(sb.from('members').update({ client_ids: next.length ? next : null }).eq('user_id', x.user_id));
+    toast(next.length ? x.email.split('@')[0] + ' sees ' + next.length + ' clinic' + (next.length > 1 ? 's' : '') : x.email.split('@')[0] + ' sees every clinic');
+    reload();
+  }
+  async function remove(x) {
+    if (x.user_id === me.user_id) return;
+    if (!await ask('Remove ' + x.email + '?', 'They lose access at once. Their comments and history stay.', 'Remove', true)) return;
+    await q(sb.from('members').delete().eq('user_id', x.user_id));
+    await q(sb.from('invites').delete().eq('email', x.email.toLowerCase()), { quiet: true }).catch(() => {});
+    toast('Removed'); reload();
+  }
+  return html`<h2>Team</h2><p class="sub">Admins edit and approve. Viewers read, comment and request changes.
+    Tick clinics to limit what someone sees; tick none and they see all four.</p>
+   <form class="card row" onSubmit=${invite} style="margin-bottom:16px">
+    <input class="sp" style="min-width:220px" placeholder="email@example.com" aria-label="Email to invite"
+      value=${email} onInput=${e => { setEmail(e.target.value); setErr(''); }}/>
+    <select style="width:auto" aria-label="Role" value=${role} onChange=${e => setRole(e.target.value)}>
+      <option value="viewer">Viewer</option><option value="admin">Admin</option></select>
+    <button class="btn pri">Invite</button>
+    ${err && html`<span style="color:var(--bad);font-size:14px;width:100%">${err}</span>`}</form>
+   <div class="card" style="padding:0 8px"><table class="stack"><thead><tr>
+     <th>Email</th><th>Name</th><th>Role</th><th>Clinics they see</th><th></th></tr></thead><tbody>
+    ${d.m.map(x => html`<tr>
+      <td>${x.email}</td>
+      <td><input value=${x.display_name || ''} onChange=${e => setName(x, e.target.value)} placeholder="Display name" aria-label="Display name"/></td>
+      <td><select disabled=${x.user_id === me.user_id} value=${x.role} onChange=${e => setRoleM(x, e.target.value)} aria-label="Role">
+        <option value="viewer">Viewer</option><option value="admin">Admin</option></select></td>
+      <td>${x.role === 'admin' ? html`<span class="meta">all (admin)</span>` : html`<div class="clinics">
+        ${d.c.map(c => html`<label class=${'ctick' + ((x.client_ids || []).includes(c.id) ? ' on' : '')}>
+          <input type="checkbox" checked=${(x.client_ids || []).includes(c.id)} onChange=${() => toggleClinic(x, c.id)}/>
+          ${CLIENT_SHORT[c.id] || c.id}</label>`)}
+        ${!(x.client_ids || []).length && html`<span class="meta">all</span>`}</div>`}</td>
+      <td>${x.user_id !== me.user_id && html`<button class="btn sm bad" onClick=${() => remove(x)}>Remove</button>`}</td></tr>`)}
+    ${d.i.filter(x => !memberEmails.has(x.email.toLowerCase())).map(x => html`<tr>
+      <td>${x.email}</td><td class="meta">invited, not signed in yet</td><td>${x.role}</td><td></td>
+      <td><button class="btn sm" onClick=${async () => { await q(sb.from('invites').delete().eq('email', x.email)); reload(); }}>Cancel</button></td></tr>`)}
    </tbody></table></div>`;
 }
 
 /* ------------------------------------------------ app */
+function Confirm({ dlg, onDone }) {
+  useEffect(() => {
+    const f = e => { if (e.key === 'Escape') { dlg.res(false); onDone(); } };
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f);
+  }, []);
+  const go = v => { dlg.res(v); onDone(); };
+  return html`<div class="dlgwrap" onClick=${e => e.target.classList.contains('dlgwrap') && go(false)}>
+    <div class="card dlg" role="dialog" aria-modal="true" aria-label=${dlg.title}>
+      <h3 style="margin:0 0 8px">${dlg.title}</h3>
+      <p class="meta" style="margin:0 0 16px;font-size:16px">${dlg.body}</p>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button class="btn" onClick=${() => go(false)}>Cancel</button>
+        <button class=${'btn ' + (dlg.danger ? 'bad' : 'pri')} autofocus onClick=${() => go(true)}>${dlg.confirmLabel}</button>
+      </div></div></div>`;
+}
+
 function App() {
   const [session, setSession] = useState(undefined); const [me, setMe] = useState(undefined);
   const [client, setClientS] = useState(() => { try { return localStorage.getItem('fc-client') || ''; } catch { return ''; } });
   const [t, setT] = useState(null); toastSet = setT; const [menu, setMenu] = useState(false);
+  const [confirmDlg, setConfirmDlg] = useState(null); askSet = setConfirmDlg;
+  const [online, setOnline] = useState(navigator.onLine !== false);
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false);
+    addEventListener('online', on); addEventListener('offline', off);
+    return () => { removeEventListener('online', on); removeEventListener('offline', off); };
+  }, []);
   const setClient = c => { setClientS(c); try { localStorage.setItem('fc-client', c); } catch {} };
   const route = useRoute();
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem('fc-theme') || 'light'; } catch { return 'light'; } });
@@ -925,6 +1131,7 @@ function App() {
   useEffect(() => { const f = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal(x => !x); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
   const [badges] = useData(async () => { if (!session) return {}; const [v, p, j] = await Promise.all([sb.from('videos').select('id', { count: 'exact', head: true }).in('status', ['in_review', 'changes_requested']), sb.from('posters').select('id', { count: 'exact', head: true }).eq('status', 'in_review'), sb.from('asset_jobs').select('id', { count: 'exact', head: true }).eq('status', 'done')]); return { queue: v.count || 0, posters: p.count || 0, ai: j.count || 0 }; }, [session?.user?.id]);
   useEffect(() => { if (session) startLive(); }, [session?.user?.id]);
+  if (route === '/reset' && session) return html`<${ResetPassword}/>`;
   if (session === undefined || (session && me === undefined)) return html`<div class="center meta">Loading…</div>`;
   if (!session) return html`<${Login}/>`;
   if (me === false) return html`<div class="center"><div class="card"><h2>Not invited yet</h2><p>You're signed in as <b>${session.user.email}</b>, but this email hasn't been added to the team. Ask an admin to invite you in Team, then sign in again.</p><button class="btn" onClick=${() => sb.auth.signOut()}>Sign out</button></div></div>`;
@@ -935,16 +1142,21 @@ function App() {
   else body = { '': html`<${Dashboard} client=${client} me=${me}/>`, queue: html`<${Queue} client=${client}/>`, videos: html`<${Library} client=${client}/>`, posters: html`<${Posters} client=${client} me=${me}/>`, calendar: html`<${Calendar} client=${client} me=${me}/>`, requests: html`<${Requests} client=${client} me=${me}/>`, team: html`<${Team} me=${me}/>`, ai: html`<${Jobs} client=${client} me=${me}/>`, publish: html`<${Publish} client=${client} me=${me}/>`, activity: html`<${Activity} client=${client}/>`, analytics: html`<${Analytics} client=${client}/>`, settings: html`<${SettingsPage} me=${me}/>` }[page] || html`<p class="empty">Page not found.</p>`;
   const showChips = !(page === 'videos' && parts[1]) && !['team', 'settings'].includes(page);
   return html`<div class="shell">
+    <a class="skip" href="#main">Skip to content</a>
     <nav class=${'side' + (menu ? ' open' : '')}>
      <div class="brand"><${Logo}/><div><b>FilmCraft</b><small>Studio</small></div></div>
      ${nav.map(([k, n, ic]) => html`<a class=${page === k ? 'on' : ''} href=${'#/' + k}><${Icon} n=${ic}/>${n}${badges && badges[k] > 0 && html`<span class="nav-badge">${badges[k]}</span>`}</a>`)}
-     <div class="who"><b>${me.display_name || me.email.split('@')[0]}</b>${me.role === 'admin' ? 'Admin' : 'Viewer'} · <a href="#" onClick=${e => { e.preventDefault(); sb.auth.signOut(); }}>Sign out</a></div></nav>
-    <main>
+     <div class="who"><b>${me.display_name || me.email.split('@')[0]}</b>${me.role === 'admin' ? 'Admin' : 'Viewer'}${me.client_ids && me.client_ids.length ? ' · ' + me.client_ids.length + ' clinic' + (me.client_ids.length > 1 ? 's' : '') : ''}
+      <span> · <a href="#/reset">Password</a> · <a href="#" onClick=${e => { e.preventDefault(); sb.auth.signOut(); }}>Sign out</a></span></div></nav>
+    <main id="main">
      <button class="theme" onClick=${toggleTheme} aria-label=${theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><${Icon} n=${theme === 'dark' ? 'sun' : 'moon'}/></button>
      <div class="row" style="margin-bottom:8px"><button class="btn sm menu" onClick=${() => setMenu(!menu)} aria-label="Menu">☰ Menu</button><button class="btn sm" onClick=${() => setPal(true)} title="Ctrl+K">Search <span class="kbd">⌘K</span></button></div>
      ${showChips && html`<${Chips} value=${client} onChange=${setClient}/>`}${body}</main>
     ${pal && html`<${Palette} pages=${nav} onClose=${() => setPal(false)}/>`}
-    ${t && html`<div class=${'toast' + (t.err ? ' err' : '')} role="status">${t.msg}</div>`}
+    ${!online && html`<div class="offline" role="status">You are offline. Changes will fail until the connection is back.</div>`}
+    ${t && html`<div class=${'toast' + (t.err ? ' err' : '')} role="status">${t.msg}
+      ${t.action && html`<button class="btn sm" onClick=${() => { const a = t.action; setT(null); a(); }}>Undo</button>`}</div>`}
+    ${confirmDlg && html`<${Confirm} dlg=${confirmDlg} onDone=${() => setConfirmDlg(null)}/>`}
   </div>`;
 }
 class Boundary extends Component {
