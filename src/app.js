@@ -569,10 +569,15 @@ function VideoDetail({ id, me }) {
   <div class="detail">
    <div>
     <${Media} d=${cur} preview=${cur && cur.kind === 'master' ? v.preview_url : null}/>
-    ${cur?.drive_file_id && html`<p class="meta" style="text-align:center"><a href=${'https://drive.google.com/file/d/' + cur.drive_file_id + '/view'} target="_blank" rel="noopener">Open in Drive</a></p>`}
+    <div class="row" style="gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+      ${v.preview_url && html`<${DL} url=${v.preview_url} label="Review copy (720p)" name=${(v.folder || 'video') + '_review.mp4'}/>`}
+      ${cur && html`<${DL} driveId=${cur.drive_file_id} label=${'Master' + (cur.size_bytes ? ' ' + (cur.size_bytes / 1048576).toFixed(0) + ' MB' : '')} name=${cur.file_name}/>`}
+    </div>
+    <p class="meta" style="text-align:center;margin-top:4px">The review copy downloads from here. Masters are too large for the app's storage, so they stay in the Drive library.</p>
     <div class="files card" style="margin-top:10px;padding:6px 12px">
      ${d.dl.length ? d.dl.map(x => html`<div class="row" style="gap:4px"><button class=${'sp' + (cur && x.id === cur.id ? ' on' : '')} onClick=${() => setSel(x.id)}>
         <span class="sp">${x.kind === 'master' ? 'Master' : x.kind === 'cutdown' ? (x.label || 'Cut-down') : x.kind.replace('_', ' ')}<div class="meta">${x.file_name}${x.duration_s ? ' · ' + fmtLen(x.duration_s) : ''}${x.size_bytes ? ' · ' + (x.size_bytes / 1048576).toFixed(1) + ' MB' : ''}</div></span></button>
+        ${x.drive_file_id && html`<a class="btn sm" href=${'https://drive.google.com/file/d/' + x.drive_file_id + '/view'} target="_blank" rel="noopener" title="Opens in the Drive library">↗</a>`}
         ${admin && x.kind !== 'post_copy' && html`<label style="margin:0;display:flex;gap:4px;align-items:center;font-size:12px" title="Upload to Drive and use for posting"><input type="checkbox" style="width:16px" checked=${x.will_post} onChange=${() => willPost(x)}/>post</label>`}</div>`)
        : html`<p class="empty">No finished files yet.</p>`}
     </div>
@@ -646,7 +651,9 @@ function Lightbox({ p, me, onClose, onChanged }) {
     <div class="row"><h3 class="sp" style="margin:0">${p.headline || p.topic}</h3><button class="btn sm" onClick=${onClose} aria-label="Close">✕</button></div>
     <p class="meta">${CLIENT_NAME[p.client_id]} · ${fmtDate(p.post_date)} ${bs(p.post_date)} · ${TYPE_LABEL[p.poster_type] || p.poster_type || ''}</p>
     <div class="row" style="margin:8px 0 14px"><${St} s=${p.status}/><span class="sp"></span><div class="tabs" style="margin:0"><button class=${size === 'feed' ? 'on' : ''} onClick=${() => setSize('feed')}>Feed 4:5</button><button class=${size === 'story' ? 'on' : ''} onClick=${() => setSize('story')}>Story 9:16</button></div></div>
-    ${id && html`<p class="meta"><a href=${'https://drive.google.com/file/d/' + id + '/view'} target="_blank" rel="noopener">Open in Drive</a> · <a href=${'https://drive.google.com/uc?export=download&id=' + id}>Download</a></p>`}
+    <p class="meta" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <${DL} url=${j.result_url} driveId=${id} name=${'asset-' + j.id.slice(0, 8) + '.png'} label="Download"/>
+      ${id && html`<a class="btn sm" href=${'https://drive.google.com/file/d/' + id + '/view'} target="_blank" rel="noopener">Open in Drive</a>`}</p>
     ${p.checks && html`<div class="card" style="padding:10px 14px;margin:8px 0;background:rgba(255,214,120,.35)"><b style="font-size:14px">Check before posting</b>${p.checks.split('\n').filter(Boolean).map(c => html`<div style="font-size:14px">• ${c}</div>`)}</div>`}
     ${edit ? html`<label>Headline</label><input value=${edit.headline || ''} onInput=${e => setEdit({ ...edit, headline: e.target.value })}/>
       <label>Facebook</label><textarea style="min-height:120px" value=${edit.caption_facebook || ''} onInput=${e => setEdit({ ...edit, caption_facebook: e.target.value })}></textarea>
@@ -659,6 +666,13 @@ function Lightbox({ p, me, onClose, onChanged }) {
       <label>Instagram</label><p style="white-space:pre-wrap;margin:0;font-size:15px">${p.caption_instagram || p.caption_facebook || '—'}</p>
       ${p.caption_tiktok && html`<label>TikTok</label><p style="margin:0;font-size:15px">${p.caption_tiktok}</p>`}
       <p class="meta" style="margin-top:8px">${p.hashtags}</p>${p.sources && html`<p class="meta">Source: ${p.sources}</p>`}${p.notes && html`<p class="meta">Idea: ${p.notes}</p>`}
+      <label>Download</label>
+      <div class="row" style="gap:8px">
+        <${DL} url=${p.feed_url} driveId=${p.feed_drive_file_id} label="Feed 4:5"
+          name=${`${p.post_date}_${CLIENT_SHORT[p.client_id] || p.client_id}_feed.png`}/>
+        <${DL} url=${p.story_url} driveId=${p.story_drive_file_id} label="Story 9:16"
+          name=${`${p.post_date}_${CLIENT_SHORT[p.client_id] || p.client_id}_story.png`}/>
+      </div>
       <div class="row" style="margin-top:10px"><button class="btn sm" onClick=${() => copy((p.caption_facebook || '') + '\n\n' + (p.hashtags || ''))}>Copy Facebook</button><button class="btn sm" onClick=${() => copy((p.caption_instagram || p.caption_facebook || '') + '\n\n' + (p.hashtags || ''))}>Copy Instagram</button>${p.caption_tiktok && html`<button class="btn sm" onClick=${() => copy(p.caption_tiktok + ' ' + (p.hashtags || ''))}>Copy TikTok</button>`}${admin && html`<button class="btn sm" onClick=${() => setEdit({ ...p })}>Edit</button>`}</div>
       <div class="row" style="margin-top:16px;gap:8px">${admin && p.status !== 'approved' && html`<button class="btn pri" onClick=${() => setStatus('approved')}>Approve</button>`}<button class="btn" onClick=${() => setDlg('req')}>Request changes</button>
        ${admin && html`<button class="btn" onClick=${() => setDlg('sched')}>Schedule</button><button class="btn" onClick=${() => setDlg('posted')}>Mark posted</button><button class="btn sm" onClick=${() => setDlg('art')}>Regenerate art</button><button class="btn sm bad" onClick=${() => setStatus('rejected')}>Reject</button>`}</div>`}
@@ -773,6 +787,29 @@ function NewJob({ init, me, onClose, onDone }) {
        : nw.kind === 'video' ? 'A clip costs credits. The art run writes the prompt from this, then the PC worker generates it.'
        : 'Drawn in Google Flow, free. The daily art run turns this into a proper prompt — following the poster recipe and this clinic\'s art style — and you can see what it wrote before approving the picture.'}</p>
      <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${onClose}>Cancel</button><button class="btn pri" disabled=${busy} onClick=${create}>${busy ? 'Queueing…' : 'Queue it'}</button></div><//>`;
+}
+
+/* Downloads.
+   An <a download> is ignored when the file is on another origin, which ours
+   always is - the pages are on github.io and the files in Supabase Storage. So
+   the browser used to just open the thing in a tab and play it. Storage sets
+   Content-Disposition when asked with ?download=, which is a real download and
+   still streams rather than buffering the whole file in memory. A Google Drive
+   file cannot be forced that way at all, and only opens for someone signed in
+   to that Drive, so it is labelled as opening in Drive rather than pretending. */
+const SB_HOST = (() => { try { return new URL(SUPABASE_URL).host; } catch { return ''; } })();
+function dlHref(url, name) {
+  try {
+    const u = new URL(url, location.href);
+    if (SB_HOST && u.host === SB_HOST) { u.searchParams.set('download', name || ''); return u.toString(); }
+  } catch { /* not a URL we can rewrite */ }
+  return url;
+}
+function DL({ url, driveId, name, label, cls, title }) {
+  if (url) return html`<a class=${cls || 'btn sm'} href=${dlHref(url, name)} download=${name || ''} title=${title || name || ''}>⬇ ${label}</a>`;
+  if (driveId) return html`<a class=${cls || 'btn sm'} href=${'https://drive.google.com/file/d/' + driveId + '/view'} target="_blank" rel="noopener"
+     title="Not uploaded here yet - opens in Drive, which needs the clinic's Google account">↗ ${label} in Drive</a>`;
+  return html`<span class=${(cls || 'btn sm') + ' muted'} style="opacity:.6" title="The file has not been uploaded yet">${label}: not uploaded yet</span>`;
 }
 
 /* ---- post pack ------------------------------------------------------------
@@ -901,7 +938,8 @@ function Publish({ client, me }) {
    ${items.map(it => html`<div class="card" key=${it.key} style="margin-bottom:16px">
      <div class="row"><${St} s=${it.status}/><span class="meta">${it.kind} · ${CLIENT_NAME[it.client]}</span><span class="sp"></span><a href=${it.href}>Open</a></div>
      <h3 style="margin:6px 0 10px">${it.title}</h3>
-     <div class="row" style="gap:8px;margin-bottom:10px">${it.files.map(f => (f.url || f.drive_file_id) ? html`<a class="btn sm" download=${f.file_name || ''} href=${f.url || ('https://drive.google.com/uc?export=download&id=' + f.drive_file_id)}>⬇ ${f.label || f.kind} ${f.duration_s ? fmtLen(f.duration_s) : ''}</a>` : html`<span class="btn sm" style="opacity:.6" title="The file has not been uploaded yet">${f.label || f.kind}: not uploaded yet</span>`)}</div>
+     <div class="row" style="gap:8px;margin-bottom:10px">${it.files.map(f => html`<${DL} url=${f.url} driveId=${f.drive_file_id} name=${f.file_name}
+        label=${(f.label || f.kind) + (f.duration_s ? ' ' + fmtLen(f.duration_s) : '')}/>`)}</div>
      <div class="two" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">${it.caps.map(c => html`<div class="list-row" style="flex-direction:column;align-items:stretch;margin:0">
        <div class="row"><b>${c.n}</b><span class="sp"></span><button class="btn sm" disabled=${!c.text.trim()} onClick=${() => copy(c.text)}>Copy</button>${c.first && html`<button class="btn sm" onClick=${() => copy(c.first)}>1st comment</button>`}${admin && html`<button class="btn sm pri" onClick=${() => posted(it.target, c.pf)}>Posted ✓</button>`}</div>
        <p class="meta" style="white-space:pre-wrap;max-height:120px;overflow:auto;margin:6px 0 0">${c.text.trim() || 'No caption for this platform'}</p></div>`)}</div></div>`)}
