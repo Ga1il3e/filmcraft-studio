@@ -1,124 +1,376 @@
 {
-  "_about": "Poster themes per clinic. Colours, fonts and contacts copied from each clinic's video template brand.json (E:\\FilmCraft\\_<Client>-Template\\brand). Change them there first, then here.",
-  "APL": {
-    "name_ne": "अन्नपूर्ण प्याथ ल्याब",
-    "name_en": "Annapurna Path Lab",
-    "logo": "brand/APL/logo.png",
-    "font": "mukta",
-    "ground": [
-      "#0E1033",
-      "#1C2058",
-      "#2E3372"
+ "_about": "Poster themes per clinic. Colours, fonts and contacts copied from each clinic's video template brand.json (E:\\FilmCraft\\_<Client>-Template\\brand). Change them there first, then here.",
+ "APL": {
+  "name_ne": "अन्नपूर्ण प्याथ ल्याब",
+  "name_en": "Annapurna Path Lab",
+  "logo": "brand/APL/logo.png",
+  "font": "mukta",
+  "ground": [
+   "#0E1033",
+   "#1C2058",
+   "#2E3372"
+  ],
+  "accent": "#E9282A",
+  "accent_ink": "#FFFFFF",
+  "highlight": "#E9282A",
+  "highlight_ink": "#FFFFFF",
+  "paper": "#FFF7F7",
+  "ink": "#1C2058",
+  "soft": "#FFDCDC",
+  "muted": "#5E6182",
+  "dot": "#E9282A",
+  "phone": "061-580411",
+  "phone2": "9856030213",
+  "address_ne": "महेन्द्रपुल, मेडिकल लाइन (हुलाक कार्यालय पछाडि), पोखरा",
+  "hours_ne": "आइतबार–शनिबार · बिहान ७ – बेलुका ७",
+  "cta_ne": "आजै सम्पर्क गर्नुहोस्।",
+  "disclaimer_ne": "कुन जाँच चाहिन्छ, डाक्टरसँग सल्लाह लिनुहोस्। यो जानकारी सामान्य शिक्षाका लागि हो।",
+  "hashtags": "#AnnapurnaPathLab #APLPokhara #Pokhara #Nepal",
+  "rules": "Lab only: samples, tests, reports. No doctors, no consultations, no treatment advice. Never prices unless APL confirmed them. No 'normal values'. Every test line ends with 'ask your doctor which test you need'.",
+  "motif": "molecule",
+  "art_style": "clean modern medical-lab photography, soft daylight, indigo and red accents, Nepali people in Pokhara, no text, no logos",
+  "v3": {
+   "archetype": "checklist",
+   "bg": [
+    "#ffffff",
+    "#e8f3fb",
+    "#d9ecf8"
+   ],
+   "wash": "grid",
+   "ink": "#0b2a63",
+   "ink2": "#3c5578",
+   "brand": "#0b2a63",
+   "brand2": "#1565c0",
+   "hot": "#dc1f26",
+   "good": "#1e8e5a",
+   "gold": "#f2b705",
+   "panel": "#ffffff",
+   "panel_line": "#cfe2f4",
+   "panel_soft": "#eef6fd",
+   "pill_bg": "#0b2a63",
+   "pill_ink": "#ffffff",
+   "badge_bg": "#dc1f26",
+   "badge_ink": "#ffffff",
+   "footer": [
+    "#0b3b8c",
+    "#0b7f4a"
+   ],
+   "footer_ink": "#ffffff",
+   "tagline_en": "Quality Diagnostics. Better Health.",
+   "tagline_ne": "समयमै जाँच, स्वस्थ जीवन।",
+   "services": [
+    [
+     "flask",
+     "Blood Tests"
     ],
-    "accent": "#E9282A",
-    "accent_ink": "#FFFFFF",
-    "highlight": "#E9282A",
-    "highlight_ink": "#FFFFFF",
-    "paper": "#FFF7F7",
-    "ink": "#1C2058",
-    "soft": "#FFDCDC",
-    "muted": "#5E6182",
-    "dot": "#E9282A",
-    "phone": "061-580411",
-    "phone2": "9856030213",
-    "address_ne": "महेन्द्रपुल, मेडिकल लाइन (हुलाक कार्यालय पछाडि), पोखरा",
-    "hours_ne": "आइतबार–शनिबार · बिहान ७ – बेलुका ७",
-    "cta_ne": "आजै सम्पर्क गर्नुहोस्।",
-    "disclaimer_ne": "कुन जाँच चाहिन्छ, डाक्टरसँग सल्लाह लिनुहोस्। यो जानकारी सामान्य शिक्षाका लागि हो।",
-    "hashtags": "#AnnapurnaPathLab #APLPokhara #Pokhara #Nepal",
-    "rules": "Lab only: samples, tests, reports. No doctors, no consultations, no treatment advice. Never prices unless APL confirmed them. No 'normal values'. Every test line ends with 'ask your doctor which test you need'.",
-    "motif": "molecule",
-    "art_style": "clean modern medical-lab photography, soft daylight, indigo and red accents, Nepali people in Pokhara, no text, no logos"
-  },
-  "Kesar-Medispa": {
-    "name_ne": "केशर मेडिस्पा",
-    "name_en": "Kesar Medispa",
-    "logo": "brand/Kesar-Medispa/logo.png",
-    "font": "mukta",
-    "ground": [
-      "#1E0624",
-      "#4A0A52",
-      "#64096A"
+    [
+     "microscope",
+     "Pathology"
     ],
-    "accent": "#8A1491",
-    "accent_ink": "#FFFFFF",
-    "highlight": "#C99133",
-    "highlight_ink": "#1E0624",
-    "paper": "#FCF8FC",
-    "ink": "#3A1E40",
-    "soft": "#F1D9A6",
-    "muted": "#7A6380",
-    "dot": "#C99133",
-    "phone": "9802836888",
-    "phone2": "061-588111",
-    "address_ne": "शिवालय मार्ग, पर्स्याङ–५, पोखरा",
-    "hours_ne": "आइत–शुक्र १०–६:३० · शनि १०–४",
-    "cta_ne": "आजै परामर्शका लागि सम्पर्क गर्नुहोस्।",
-    "disclaimer_ne": "उपचारको नतिजा व्यक्तिअनुसार फरक हुन्छ। डाक्टरको सल्लाहमा मात्र उपचार गर्नुहोस्।",
-    "hashtags": "#KesarMedispa #SkinCareNepal #Pokhara #Nepal",
-    "rules": "English for medical/treatment terms (client rule 22 Nov). No before/after photos without consent. Results vary. No prices or offers unless the clinic confirmed them. Tagline 'Adding Beauty to Your Life' is in the logo.",
-    "motif": "petal",
-    "art_style": "premium skincare editorial photography, soft warm light, plum and gold palette, Nepali women and men, glowing healthy skin, no text, no logos, no before/after"
-  },
-  "Pokhara-Gastro": {
-    "name_ne": "पोखरा ग्याष्ट्रो लिभर सेन्टर",
-    "name_en": "Pokhara Gastro Liver Center",
-    "logo": "brand/Pokhara-Gastro/logo.jpg",
-    "font": "noto",
-    "ground": [
-      "#081640",
-      "#0E225F",
-      "#2148A8"
+    [
+     "drop",
+     "Biochemistry"
     ],
-    "accent": "#2148A8",
-    "accent_ink": "#FFFFFF",
-    "highlight": "#FACC15",
-    "highlight_ink": "#0E225F",
-    "paper": "#F5F8FF",
-    "ink": "#0E225F",
-    "soft": "#DCE6FB",
-    "muted": "#4B5878",
-    "dot": "#306C73",
-    "alert": "#B12D25",
-    "phone": "9856088019",
-    "phone2": "061-590978",
-    "address_ne": "न्यूरोड–९, पोखरा (पोखरा महानगरपालिकाको ठिक पारि)",
-    "hours_ne": "डा. शंकर बराल · पेट, कलेजो रोग विशेषज्ञ",
-    "cta_ne": "परामर्शका लागि सम्पर्क गर्नुहोस्।",
-    "disclaimer_ne": "यो जानकारी सामान्य शिक्षाका लागि हो। व्यक्तिगत उपचारका लागि डाक्टरसँग परामर्श गर्नुहोस्।",
-    "hashtags": "#PokharaGastro #DrShankarBaral #Pokhara #Nepal",
-    "rules": "Blue leads, a little logo-red, a tiny teal dot, yellow for one highlight only. No medicine names or doses (NMC April 2026). Spelling: इन्डोस्कोपी, कोलोनोस्कोपी, ग्याष्ट्रो.",
-    "motif": "flow",
-    "art_style": "calm clinical illustration or photography, deep blue palette with a touch of red, friendly Nepali patients and families, no text, no logos, no medicine packs"
-  },
-  "Gandaki-Health-Care": {
-    "name_ne": "गण्डकी हेल्थ केयर",
-    "name_en": "Gandaki Health Care",
-    "logo": "brand/Gandaki-Health-Care/logo.png",
-    "font": "mukta",
-    "ground": [
-      "#03102A",
-      "#061A3D",
-      "#084DA8"
+    [
+     "shield",
+     "Serology"
     ],
-    "accent": "#E1141B",
-    "accent_ink": "#FFFFFF",
-    "highlight": "#1E6FE0",
-    "highlight_ink": "#FFFFFF",
-    "paper": "#F2F7FF",
-    "ink": "#061A3D",
-    "soft": "#CFE1FF",
-    "muted": "#4A5B7A",
-    "dot": "#E1141B",
-    "phone": "9845815246",
-    "phone2": "061-536227",
-    "address_ne": "नयाँबजार–८, पोखरा (GMC Medical College को ठीक विपरीत)",
-    "hours_ne": "तपाईंको स्वास्थ्य, हाम्रो प्राथमिकता",
-    "cta_ne": "बुकिङका लागि सम्पर्क गर्नुहोस्।",
-    "disclaimer_ne": "यो जानकारी सामान्य शिक्षाका लागि हो। उपचारका लागि डाक्टरसँग परामर्श गर्नुहोस्।",
-    "hashtags": "#GandakiHealthCare #Pokhara #Nepal",
-    "rules": "Visiting-specialist clinic: doctor names, dates and times only as confirmed by the clinic. No medicine names or doses.",
-    "motif": "pulse",
-    "art_style": "warm family-health photography in Pokhara, navy and blue palette with a red accent, no text, no logos"
+    [
+     "heart",
+     "Health Packages"
+    ],
+    [
+     "report",
+     "Fast Reports"
+    ]
+   ],
+   "logo_h": 96,
+   "logo_pad": 0,
+   "headline_font": "deva",
+   "hero_side": "right",
+   "art_style": "photoreal 3D medical render, glossy studio lighting, pure white seamless background, centred single object, no text, no logos, no packaging, no people",
+   "logo": "brand/APL/logo-cut.png",
+   "logo_has_name": true
   }
+ },
+ "Kesar-Medispa": {
+  "name_ne": "केशर मेडिस्पा",
+  "name_en": "Kesar Medispa",
+  "logo": "brand/Kesar-Medispa/logo.png",
+  "font": "mukta",
+  "ground": [
+   "#1E0624",
+   "#4A0A52",
+   "#64096A"
+  ],
+  "accent": "#8A1491",
+  "accent_ink": "#FFFFFF",
+  "highlight": "#C99133",
+  "highlight_ink": "#1E0624",
+  "paper": "#FCF8FC",
+  "ink": "#3A1E40",
+  "soft": "#F1D9A6",
+  "muted": "#7A6380",
+  "dot": "#C99133",
+  "phone": "9802836888",
+  "phone2": "061-588111",
+  "address_ne": "शिवालय मार्ग, पर्स्याङ–५, पोखरा",
+  "hours_ne": "आइत–शुक्र १०–६:३० · शनि १०–४",
+  "cta_ne": "आजै परामर्शका लागि सम्पर्क गर्नुहोस्।",
+  "disclaimer_ne": "उपचारको नतिजा व्यक्तिअनुसार फरक हुन्छ। डाक्टरको सल्लाहमा मात्र उपचार गर्नुहोस्।",
+  "hashtags": "#KesarMedispa #SkinCareNepal #Pokhara #Nepal",
+  "rules": "English for medical/treatment terms (client rule 22 Nov). No before/after photos without consent. Results vary. No prices or offers unless the clinic confirmed them. Tagline 'Adding Beauty to Your Life' is in the logo.",
+  "motif": "petal",
+  "art_style": "premium skincare editorial photography, soft warm light, plum and gold palette, Nepali women and men, glowing healthy skin, no text, no logos, no before/after",
+  "v3": {
+   "archetype": "beauty",
+   "bg": [
+    "#ffffff",
+    "#faf3fc",
+    "#f3e6f8"
+   ],
+   "wash": "petal",
+   "ink": "#4a1d6e",
+   "ink2": "#6b4a85",
+   "brand": "#5b2a86",
+   "brand2": "#8e4ec6",
+   "hot": "#c2185b",
+   "good": "#2e9e5b",
+   "gold": "#c9a227",
+   "panel": "#ffffff",
+   "panel_line": "#ead6f3",
+   "panel_soft": "#f7edfb",
+   "pill_bg": "#5b2a86",
+   "pill_ink": "#ffffff",
+   "badge_bg": "#c9a227",
+   "badge_ink": "#3a1a52",
+   "footer": [
+    "#5b2a86",
+    "#8e4ec6"
+   ],
+   "footer_ink": "#ffffff",
+   "tagline_en": "Adding Beauty to Your Life",
+   "tagline_ne": "आफ्नो छालाको उचित हेरचाह गरौं।",
+   "services": [
+    [
+     "face",
+     "Skin Care"
+    ],
+    [
+     "hair",
+     "Hair Care"
+    ],
+    [
+     "laser",
+     "Laser"
+    ],
+    [
+     "drop",
+     "Hydration"
+    ],
+    [
+     "sun",
+     "Sun Protection"
+    ],
+    [
+     "doctor",
+     "Dermatologist"
+    ]
+   ],
+   "logo_h": 100,
+   "logo_pad": 0,
+   "headline_font": "latin",
+   "hero_side": "right",
+   "art_style": "clean beauty photography of a South Asian woman, soft even studio light, plain pure white seamless background, calm natural expression, no text, no logos, no products with labels",
+   "logo": "brand/Kesar-Medispa/logo-cut.png",
+   "logo_has_name": true
+  }
+ },
+ "Pokhara-Gastro": {
+  "name_ne": "पोखरा ग्याष्ट्रो लिभर सेन्टर",
+  "name_en": "Pokhara Gastro Liver Center",
+  "logo": "brand/Pokhara-Gastro/logo.jpg",
+  "font": "noto",
+  "ground": [
+   "#081640",
+   "#0E225F",
+   "#2148A8"
+  ],
+  "accent": "#2148A8",
+  "accent_ink": "#FFFFFF",
+  "highlight": "#FACC15",
+  "highlight_ink": "#0E225F",
+  "paper": "#F5F8FF",
+  "ink": "#0E225F",
+  "soft": "#DCE6FB",
+  "muted": "#4B5878",
+  "dot": "#306C73",
+  "alert": "#B12D25",
+  "phone": "9856088019",
+  "phone2": "061-590978",
+  "address_ne": "न्यूरोड–९, पोखरा (पोखरा महानगरपालिकाको ठिक पारि)",
+  "hours_ne": "डा. शंकर बराल · पेट, कलेजो रोग विशेषज्ञ",
+  "cta_ne": "परामर्शका लागि सम्पर्क गर्नुहोस्।",
+  "disclaimer_ne": "यो जानकारी सामान्य शिक्षाका लागि हो। व्यक्तिगत उपचारका लागि डाक्टरसँग परामर्श गर्नुहोस्।",
+  "hashtags": "#PokharaGastro #DrShankarBaral #Pokhara #Nepal",
+  "rules": "Blue leads, a little logo-red, a tiny teal dot, yellow for one highlight only. No medicine names or doses (NMC April 2026). Spelling: इन्डोस्कोपी, कोलोनोस्कोपी, ग्याष्ट्रो.",
+  "motif": "flow",
+  "art_style": "calm clinical illustration or photography, deep blue palette with a touch of red, friendly Nepali patients and families, no text, no logos, no medicine packs",
+  "v3": {
+   "archetype": "infographic",
+   "bg": [
+    "#ffffff",
+    "#e3f2fb",
+    "#cfe8f7"
+   ],
+   "wash": "mountain",
+   "ink": "#0a2e6e",
+   "ink2": "#395a86",
+   "brand": "#0a2e6e",
+   "brand2": "#1976d2",
+   "hot": "#e02424",
+   "good": "#2e9e5b",
+   "gold": "#f6c445",
+   "panel": "#ffffff",
+   "panel_line": "#c9e2f5",
+   "panel_soft": "#edf6fd",
+   "pill_bg": "#0d47a1",
+   "pill_ink": "#ffffff",
+   "badge_bg": "#e02424",
+   "badge_ink": "#ffffff",
+   "footer": [
+    "#0a2e6e",
+    "#124b9e"
+   ],
+   "footer_ink": "#ffffff",
+   "tagline_en": "Healthy Digestive System, Better Life",
+   "tagline_ne": "समयमै जाँच, स्वस्थ जीवन।",
+   "services": [
+    [
+     "stethoscope",
+     "Gastro Consultation"
+    ],
+    [
+     "scope",
+     "Endoscopy"
+    ],
+    [
+     "colon",
+     "Colonoscopy"
+    ],
+    [
+     "scan",
+     "Fibroscan (Liver Scan)"
+    ],
+    [
+     "germ",
+     "H. pylori Testing"
+    ],
+    [
+     "liver",
+     "Liver Disease Treatment"
+    ]
+   ],
+   "logo_h": 92,
+   "logo_pad": 0,
+   "headline_font": "deva",
+   "hero_side": "left",
+   "art_style": "warm documentary photo of a Nepali person, natural daylight, plain pure white seamless background, waist-up, no text, no logos, no medicine",
+   "logo": "brand/Pokhara-Gastro/logo-cut.png",
+   "logo_has_name": true
+  }
+ },
+ "Gandaki-Health-Care": {
+  "name_ne": "गण्डकी हेल्थ केयर",
+  "name_en": "Gandaki Health Care",
+  "logo": "brand/Gandaki-Health-Care/logo.png",
+  "font": "mukta",
+  "ground": [
+   "#03102A",
+   "#061A3D",
+   "#084DA8"
+  ],
+  "accent": "#E1141B",
+  "accent_ink": "#FFFFFF",
+  "highlight": "#1E6FE0",
+  "highlight_ink": "#FFFFFF",
+  "paper": "#F2F7FF",
+  "ink": "#061A3D",
+  "soft": "#CFE1FF",
+  "muted": "#4A5B7A",
+  "dot": "#E1141B",
+  "phone": "9845815246",
+  "phone2": "061-536227",
+  "address_ne": "नयाँबजार–८, पोखरा (GMC Medical College को ठीक विपरीत)",
+  "hours_ne": "तपाईंको स्वास्थ्य, हाम्रो प्राथमिकता",
+  "cta_ne": "बुकिङका लागि सम्पर्क गर्नुहोस्।",
+  "disclaimer_ne": "यो जानकारी सामान्य शिक्षाका लागि हो। उपचारका लागि डाक्टरसँग परामर्श गर्नुहोस्।",
+  "hashtags": "#GandakiHealthCare #Pokhara #Nepal",
+  "rules": "Visiting-specialist clinic: doctor names, dates and times only as confirmed by the clinic. No medicine names or doses.",
+  "motif": "pulse",
+  "art_style": "warm family-health photography in Pokhara, navy and blue palette with a red accent, no text, no logos",
+  "v3": {
+   "archetype": "checklist",
+   "bg": [
+    "#ffffff",
+    "#e6f6f4",
+    "#d4eef0"
+   ],
+   "wash": "pulse",
+   "ink": "#0b4f63",
+   "ink2": "#3d6b78",
+   "brand": "#0e6e7e",
+   "brand2": "#18a0b4",
+   "hot": "#d32f2f",
+   "good": "#2e9e5b",
+   "gold": "#f0b429",
+   "panel": "#ffffff",
+   "panel_line": "#c8e6e8",
+   "panel_soft": "#ecf8f8",
+   "pill_bg": "#0b4f63",
+   "pill_ink": "#ffffff",
+   "badge_bg": "#d32f2f",
+   "badge_ink": "#ffffff",
+   "footer": [
+    "#0b4f63",
+    "#18a0b4"
+   ],
+   "footer_ink": "#ffffff",
+   "tagline_en": "Your Health, Our Priority",
+   "tagline_ne": "तपाईंको स्वास्थ्य, हाम्रो प्राथमिकता।",
+   "services": [
+    [
+     "stethoscope",
+     "OPD"
+    ],
+    [
+     "doctor",
+     "Visiting Doctors"
+    ],
+    [
+     "flask",
+     "Lab"
+    ],
+    [
+     "scan",
+     "Imaging"
+    ],
+    [
+     "heart",
+     "Cardiology"
+    ],
+    [
+     "shield",
+     "Health Checkup"
+    ]
+   ],
+   "logo_h": 96,
+   "logo_pad": 0,
+   "headline_font": "deva",
+   "hero_side": "right",
+   "art_style": "warm documentary photo of a Nepali person or family, natural daylight, plain pure white seamless background, no text, no logos, no medicine",
+   "logo": "brand/Gandaki-Health-Care/logo-cut.png",
+   "logo_has_name": true
+  }
+ }
 }

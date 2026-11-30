@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""FilmCraft poster engine v3 - the agency look.
+
+Light background, cut-out hero photo or 3D render from Google AI Studio (Nano
+Banana), panels of flat icons with short Nepali labels, brand footer bar and a
+services strip: the format the clinics' own designers use.
+
+  python3 posters/render3.py briefs.json --out out            # feed + story
+  python3 posters/render3.py briefs.json --out out --sizes feed
+  python3 posters/render3.py briefs.json --out out --sheet contact.jpg
+
+A brief (one object per poster):
+  client, date, type, slug
+  title_ne           big headline; put the highlighted words in [brackets]
+  title_en           optional small line under it, e.g. "(Constipation)"
+  subtitle_ne        one line under the title
+  banner_ne          the red/blue punch line under the title (optional)
+  hero   {art: path|url, prompt: "...", kind: person|object}
+  panels [{title, tone: blue|green|red|gold, cols, items:[{icon, label, note}]}]
+  alert  {title, items:[{icon,label}]}      wide panel at the bottom (optional)
+  stat   {value, label}                     big number block (optional)
+  cta_ne, source
+"""
+import argparse, base64, json, math, os, re, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from icons import icon, ICONS            # noqa: E402
+
+SIZES = {"feed": (1080, 1350), "story": (1080, 1920)}
+
+
+# ---------------------------------------------------------------- helpers
+def b64(path: Path) -> str:
+    mt = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+          ".webp": "image/webp", ".svg": "image/svg+xml",
+          ".woff2": "font/woff2", ".ttf": "font/ttf"}[path.suffix.lower()]
+    return f"data:{mt};base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def font_face(name, file, weight):
+    p = HERE / "fonts" / file
+    if not p.exists(): return ""
+    return (f"@font-face{{font-family:'{name}';src:url('{b64(p)}') format('"
+            f"{'woff2' if p.suffix=='.woff2' else 'truetype'}');font-weight:{weight};font-display:block}}")
+
+
+FONTS = "".join([
+    font_face("Mukta", "mukta-devanagari-500-normal.woff2", 500),
+    font_face("Mukta", "mukta-devanagari-600-normal.woff2", 600),
+    font_face("Mukta", "mukta-devanagari-700-normal.woff2", 700),
+    font_face("Mukta", "mukta-devanagari-800-normal.woff2", 800),
+    font_face("MuktaL", "mukta-latin-500-normal.woff2", 500),
+    font_face("MuktaL", "mukta-latin-700-normal.woff2", 700),
+    font_face("MuktaL", "mukta-latin-800-normal.woff2", 800),
+    font_face("Poppins", "poppins-latin-600-normal.woff2", 600),
+    font_face("Poppins", "poppins-latin-700-normal.woff2", 700),
+    font_face("Poppins", "poppins-latin-800-normal.woff2", 800),
+    font_face("Deva", "deva700.ttf", 700),
+    font_face("Deva", "deva800.ttf", 800),
+])
+
+
+def esc(s):
+    return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+
+def hi(text, cls="hl"):
+    """[bracketed] words become highlighted chips."""
+    out, i = [], 0
+    for m in re.finditer(r"\[([^\]]+)\]", str(text)):
+        out.append(esc(text[i:m.start()]))
+        out.append(f'<span class="{cls}">{esc(m.group(1))}</span>')
+        i = m.end()
+    out.append(esc(text[i:]))
+    return "".join(out)
+
+
+def art_src(a, base: Path):
+    """A brief's image: a local path, a data URI or an http(s) URL."""
+    if not a: return None
+    if isinstance(a, dict): a = a.get("art") or a.get("src")
+    if not a: return None
+    if str(a).startswith(("data:", "http://", "https://")): return a
+    p = Path(a)
+    if not p.is_absolute(): p = base / p
+    return b64(p) if p.exists() else None
+
+
+# ---------------------------------------------------------------- backgrounds
+def wash(kind, t, w, h):
+    """The faint pattern behind everything, per clinic."""
+    b2 = t["brand2"]
+    if kind == "mountain":
+        return (f'<svg class="wash" viewBox="0 0 {w} {h}" preserveAspectRatio="none">'
+                f'<path d="M0 {h*0.80:.0f} L{w*0.18:.0f} {h*0.70:.0f} L{w*0.30:.0f} {h*0.76:.0f} '
+                f'L{w*0.48:.0f} {h*0.655:.0f} L{w*0.64:.0f} {h*0.75:.0f} L{w*0.80:.0f} {h*0.69:.0f} '
+                f'L{w} {h*0.78:.0f} L{w} {h} L0 {h} Z" fill="{b2}" opacity=".10"/>'
+                f'<path d="M0 {h*0.86:.0f} L{w*0.24:.0f} {h*0.78:.0f} L{w*0.42:.0f} {h*0.84:.0f} '
+                f'L{w*0.62:.0f} {h*0.755:.0f} L{w*0.82:.0f} {h*0.83:.0f} L{w} {h*0.80:.0f} '
+                f'L{w} {h} L0 {h} Z" fill="{b2}" opacity=".08"/></svg>')
+    if kind == "pulse":
+        y = h * 0.5
+        return (f'<svg class="wash" viewBox="0 0 {w} {h}" preserveAspectRatio="none">'
+                f'<path d="M0 {y:.0f} H{w*0.30:.0f} l{w*0.03:.0f} -{h*0.05:.0f} l{w*0.03:.0f} {h*0.10:.0f} '
+                f'l{w*0.03:.0f} -{h*0.07:.0f} l{w*0.02:.0f} {h*0.02:.0f} H{w}" fill="none" '
+                f'stroke="{b2}" stroke-width="6" opacity=".13"/></svg>')
+    if kind == "petal":
+        c = []
+        for i, (cx, cy, r, o) in enumerate([(0.86, 0.10, 0.26, .10), (0.08, 0.34, 0.18, .08),
+                                            (0.92, 0.62, 0.20, .07), (0.14, 0.88, 0.24, .08)]):
+            c.append(f'<circle cx="{w*cx:.0f}" cy="{h*cy:.0f}" r="{w*r:.0f}" fill="{b2}" opacity="{o}"/>')
+        return f'<svg class="wash" viewBox="0 0 {w} {h}" preserveAspectRatio="none">{"".join(c)}</svg>'
+    # grid
+    return (f'<svg class="wash" viewBox="0 0 {w} {h}" preserveAspectRatio="none">'
+            f'<defs><pattern id="g" width="54" height="54" patternUnits="userSpaceOnUse">'
+            f'<path d="M54 0H0v54" fill="none" stroke="{b2}" stroke-width="1" opacity=".16"/></pattern></defs>'
+            f'<rect width="{w}" height="{h}" fill="url(#g)"/>'
+            f'<circle cx="{w*0.9:.0f}" cy="{h*0.12:.0f}" r="{w*0.22:.0f}" fill="{b2}" opacity=".07"/></svg>')
+
+
+# ---------------------------------------------------------------- blocks
+def logo_block(t, base: Path, theme):
+    """The logo already carries the clinic's name, so only the tagline goes beside it."""
+    src = art_src(t.get("logo") or theme.get("logo"), HERE)   # brand assets live beside this file
+    img = f'<img class="logo" src="{src}" alt=""/>' if src else ""
+    name = "" if t.get("logo_has_name") and src else f'<b>{esc(theme.get("name_en",""))}</b>'
+    tag = f'<i>{esc(t.get("tagline_en",""))}</i>' if t.get("tagline_en") else ""
+    side = f'<div class="bname">{name}{tag}</div>' if (name or tag) else ""
+    return f'<div class="brandrow">{img}{side}</div>'
+
+
+def panel_block(p, t):
+    tone = {"blue": t["pill_bg"], "green": t["good"], "red": t["hot"], "gold": t["gold"]}.get(p.get("tone", "blue"), t["pill_bg"])
+    ink = t["badge_ink"] if p.get("tone") == "gold" else "#fff"
+    cols = p.get("cols") or min(4, max(1, len(p.get("items", []))))
+    items = []
+    for it in p.get("items", []):
+        ic = icon(it.get("icon", "check"))
+        note = f'<small>{esc(it["note"])}</small>' if it.get("note") else ""
+        items.append(f'<div class="cell"><span class="icw">{ic}</span>'
+                     f'<span class="lbl">{esc(it.get("label",""))}</span>{note}</div>')
+    return (f'<section class="panel"><h3 class="pill" style="background:{tone};color:{ink}">'
+            f'{esc(p.get("title",""))}</h3>'
+            f'<div class="cells" style="grid-template-columns:repeat({cols},1fr)">{"".join(items)}</div></section>')
+
+
+def list_block(p, t):
+    """A tick list, the way APL's posters read."""
+    rows = []
+    for it in p.get("items", []):
+        rows.append(f'<li><span class="tick">{icon(it.get("icon","check"))}</span>'
+                    f'<span>{hi(it.get("label",""))}</span></li>')
+    head = (f'<h3 class="pill" style="background:{t["pill_bg"]};color:#fff">{esc(p["title"])}</h3>'
+            if p.get("title") else "")
+    return f'<section class="panel list">{head}<ul>{"".join(rows)}</ul></section>'
+
+
+def alert_block(a, t):
+    items = "".join(
+        f'<div class="acell"><span class="icw">{icon(it.get("icon","warning"))}</span>'
+        f'<span>{esc(it.get("label",""))}</span></div>' for it in a.get("items", []))
+    return (f'<section class="alert"><h3 class="pill" style="background:{t["hot"]};color:#fff">'
+            f'{esc(a.get("title",""))}</h3><div class="acells">{items}</div></section>')
+
+
+def services_strip(t):
+    cells = "".join(f'<div class="svc">{icon(n)}<span>{esc(l)}</span></div>' for n, l in t.get("services", []))
+    return f'<div class="services">{cells}<div class="svtag">{esc(t.get("tagline_ne",""))}</div></div>'
+
+
+def footer_bar(t, theme):
+    bits = [f'<span>{icon("pin")}{esc(theme.get("address_ne",""))}</span>',
+            f'<span>{icon("phone")}{esc(theme.get("phone",""))} · {esc(theme.get("phone2",""))}</span>']
+    if theme.get("email"): bits.append(f'<span>{icon("mail")}{esc(theme["email"])}</span>')
+    return f'<div class="footbar">{"".join(bits)}</div>'
+
+
+# ---------------------------------------------------------------- stylesheet
+def css(t, w, h, story):
+    g1, g2, g3 = t["bg"]
+    base = 1 if not story else 1.04
+    return f"""
+*{{margin:0;padding:0;box-sizing:border-box}}
+html,body{{width:{w}px;height:{h}px}}
+body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
+  background:linear-gradient(170deg,{g1} 0%,{g2} 55%,{g3} 100%);overflow:hidden;position:relative}}
+.wash{{position:absolute;inset:0;width:100%;height:100%}}
+.page{{position:absolute;inset:0;display:flex;flex-direction:column;padding:{44*base:.0f}px {40*base:.0f}px 0}}
+.fit{{transform-origin:top center}}
+
+/* header */
+.head{{display:flex;align-items:flex-start;gap:20px;position:relative;z-index:3}}
+.brandrow{{display:flex;align-items:center;gap:14px;flex:0 0 auto}}
+.logo{{height:{t['logo_h']}px;width:auto;max-width:360px;object-fit:contain;object-position:left center}}
+.bname{{display:flex;flex-direction:column;line-height:1.14;max-width:220px;padding-left:12px;border-left:2px solid {t['panel_line']}}}
+.bname b{{font-family:'Poppins',sans-serif;font-weight:800;font-size:25px;color:{t['brand']};letter-spacing:-.2px}}
+.bname i{{font-style:normal;font-size:15px;color:{t['ink2']};font-weight:600}}
+
+.title{{flex:1;text-align:right}}
+.title h1{{font-family:'Deva','Mukta',sans-serif;font-weight:800;font-size:76px;line-height:1.14;color:{t['ink']};letter-spacing:-.5px}}
+.title.latin h1{{font-family:'Poppins',sans-serif;font-size:64px;line-height:1.1}}
+.hl{{background:{t['badge_bg']};color:{t['badge_ink']};padding:.02em .30em;border-radius:14px;
+  display:inline-block;box-shadow:0 8px 20px -10px rgba(0,0,0,.45)}}
+.title .en{{font-family:'Poppins',sans-serif;font-weight:700;font-size:30px;color:{t['ink2']};margin-top:6px}}
+.title .sub{{font-size:28px;font-weight:600;color:{t['ink2']};margin-top:8px;line-height:1.35}}
+.banner{{display:inline-block;margin-top:14px;background:{t['hot']};color:#fff;font-weight:800;
+  font-size:34px;line-height:1.25;padding:10px 26px;border-radius:999px;
+  box-shadow:0 14px 28px -16px rgba(0,0,0,.6)}}
+
+/* hero */
+.heroRow{{display:flex;align-items:flex-end;gap:18px;margin-top:-6px;position:relative;z-index:2}}
+.hero{{flex:0 0 auto;max-height:{int(h*0.30)}px}}
+.hero img{{max-height:{int(h*0.30)}px;max-width:{int(w*0.52)}px;object-fit:contain;
+  filter:drop-shadow(0 26px 34px rgba(10,30,70,.28))}}
+.medal{{width:{int(h*0.19)}px;height:{int(h*0.19)}px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;color:{t['brand2']};background:radial-gradient(circle at 34% 30%,#fff,{t['panel_soft']});
+  border:2px solid {t['panel_line']};box-shadow:0 24px 44px -26px rgba(10,30,70,.5)}}
+.ic.big{{width:{int(h*0.105)}px;height:{int(h*0.105)}px}}
+.spot img{{max-height:{int(h*0.26)}px;max-width:{int(w*0.44)}px;object-fit:contain;
+  filter:drop-shadow(0 22px 30px rgba(10,30,70,.25))}}
+
+/* panels */
+.body{{display:flex;flex-direction:column;gap:14px;margin-top:14px;position:relative;z-index:3}}
+.grid2{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+.panel{{background:{t['panel']};border:1.5px solid {t['panel_line']};border-radius:22px;
+  padding:16px 16px 14px;box-shadow:0 18px 34px -26px rgba(10,30,70,.45)}}
+.pill{{display:inline-block;font-weight:800;font-size:27px;line-height:1.2;padding:7px 22px;
+  border-radius:999px;margin:-30px 0 12px;box-shadow:0 10px 20px -12px rgba(0,0,0,.5)}}
+.cells{{display:grid;gap:10px}}
+.cell{{background:{t['panel_soft']};border-radius:16px;padding:12px 8px 10px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:7px}}
+.icw{{color:{t['brand2']};display:block}}
+.ic{{width:40px;height:40px;display:block}}
+.lbl{{font-size:21px;font-weight:600;line-height:1.26;color:{t['ink']}}}
+.cell small{{font-size:17px;color:{t['ink2']};font-weight:500;line-height:1.2}}
+.panel.list ul{{list-style:none;display:flex;flex-direction:column;gap:11px}}
+.panel.list li{{display:flex;align-items:flex-start;gap:12px;font-size:26px;font-weight:600;line-height:1.34}}
+.tick{{color:{t['good']};flex:0 0 auto}}
+.tick .ic{{width:32px;height:32px}}
+
+.alert{{background:#fff;border:1.5px solid {t['hot']}33;border-radius:22px;padding:16px 16px 14px;
+  box-shadow:0 18px 34px -26px rgba(10,30,70,.45)}}
+.acells{{display:flex;gap:12px}}
+.acell{{flex:1;display:flex;align-items:center;gap:10px;background:{t['hot']}0f;border-radius:14px;
+  padding:11px 12px;font-size:20px;font-weight:600;line-height:1.25}}
+.acell .icw{{color:{t['hot']}}}
+.acell .ic{{width:30px;height:30px}}
+
+.stat{{display:flex;align-items:center;gap:18px;background:{t['panel_soft']};border-radius:20px;padding:14px 22px;
+  border:1.5px solid {t['panel_line']}}}
+.stat b{{font-family:'Poppins',sans-serif;font-size:72px;line-height:1;color:{t['hot']}}}
+.stat span{{font-size:24px;font-weight:600;color:{t['ink']};line-height:1.3}}
+
+.cta{{text-align:center;font-weight:800;font-size:30px;color:{t['hot']};margin-top:2px}}
+.src{{font-size:16px;color:{t['ink2']};opacity:.85;margin-top:2px}}
+
+/* foot */
+.foot{{margin:auto -40px 0;position:relative;z-index:3}}
+.footbar{{background:linear-gradient(90deg,{t['footer'][0]},{t['footer'][1]});color:{t['footer_ink']};
+  display:flex;align-items:center;justify-content:center;gap:26px;padding:13px 26px;flex-wrap:wrap}}
+.footbar span{{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:600}}
+.footbar .ic{{width:24px;height:24px}}
+.services{{background:#fff;display:flex;align-items:center;gap:8px;padding:12px 26px;border-top:1px solid {t['panel_line']}}}
+.svc{{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:{t['brand2']};text-align:center}}
+.svc .ic{{width:30px;height:30px}}
+.svc span{{font-family:'Poppins',sans-serif;font-size:13.5px;font-weight:600;color:{t['ink2']};line-height:1.12;max-width:118px}}
+.svtag{{flex:0 0 auto;font-weight:800;font-size:22px;color:{t['brand']};padding-left:14px;
+  border-left:2px solid {t['panel_line']}}}
+.disc{{background:{t['panel_soft']};color:{t['ink2']};font-size:15px;text-align:center;padding:7px 26px}}
+"""
+
+
+# ---------------------------------------------------------------- page
+def page(b, theme, t, size, base: Path):
+    w, h = SIZES[size]
+    story = size == "story"
+    hero = art_src(b.get("hero"), base)
+    spot = art_src(b.get("spot"), base)
+    latin = (t.get("headline_font") == "latin")
+
+    title = f'<h1>{hi(b.get("title_ne") or b.get("headline") or "")}</h1>'
+    if b.get("title_en"): title += f'<div class="en">{esc(b["title_en"])}</div>'
+    if b.get("subtitle_ne"): title += f'<div class="sub">{esc(b["subtitle_ne"])}</div>'
+    if b.get("banner_ne"): title += f'<div class="banner">{esc(b["banner_ne"])}</div>'
+
+    head = (f'<header class="head">{logo_block(t, base, theme)}'
+            f'<div class="title{" latin" if latin else ""}">{title}</div></header>')
+
+    pics = ""
+    if hero or spot:
+        a = f'<div class="hero"><img src="{hero}" alt=""/></div>' if hero else ""
+        c = f'<div class="hero spot"><img src="{spot}" alt=""/></div>' if spot else ""
+        pics = (f'<div class="heroRow" style="justify-content:'
+                f'{"flex-start" if t.get("hero_side")=="left" else "flex-end"}">{a}{c}</div>')
+    elif b.get("icon"):
+        # No generated art yet: a brand medallion keeps the poster whole.
+        pics = (f'<div class="heroRow" style="justify-content:'
+                f'{"flex-start" if t.get("hero_side")=="left" else "flex-end"}">'
+                f'<div class="medal">{icon(b["icon"], "ic big")}</div></div>')
+
+    body = []
+    panels = b.get("panels") or []
+    pairs = [p for p in panels if p.get("kind") != "list"]
+    lists = [p for p in panels if p.get("kind") == "list"]
+    if b.get("stat"):
+        body.append(f'<div class="stat"><b>{esc(b["stat"]["value"])}</b>'
+                    f'<span>{esc(b["stat"]["label"])}</span></div>')
+    for p in lists:
+        body.append(list_block(p, t))
+    if len(pairs) >= 2:
+        for i in range(0, len(pairs) - len(pairs) % 2, 2):
+            body.append(f'<div class="grid2">{panel_block(pairs[i], t)}{panel_block(pairs[i+1], t)}</div>')
+        if len(pairs) % 2:
+            body.append(panel_block(pairs[-1], t))
+    elif pairs:
+        body.append(panel_block(pairs[0], t))
+    if b.get("alert"):
+        body.append(alert_block(b["alert"], t))
+    if b.get("cta_ne") or theme.get("cta_ne"):
+        body.append(f'<div class="cta">{esc(b.get("cta_ne") or theme["cta_ne"])}</div>')
+    if b.get("source"):
+        body.append(f'<div class="src">स्रोत: {esc(b["source"])}</div>')
+
+    foot = (f'<div class="foot">{services_strip(t)}{footer_bar(t, theme)}'
+            f'<div class="disc">{esc(theme.get("disclaimer_ne",""))}</div></div>')
+
+    return f"""<!doctype html><html lang="ne"><head><meta charset="utf-8">
+<style>{FONTS}{css(t, w, h, story)}</style></head><body>
+{wash(t.get("wash","grid"), t, w, h)}
+<div class="page"><div class="fit" id="fit">{head}{pics}
+<div class="body">{''.join(body)}</div></div>{foot}</div>
+<script>
+ (function(){{
+   const fit=document.getElementById('fit'), page=fit.parentElement, foot=page.querySelector('.foot');
+   const room=()=>page.clientHeight-foot.offsetHeight-{44 if not story else 46};
+   // Only ever shrink: scaling up overflows the width, because the page is a
+   // fixed canvas. Slack at the bottom is taken up by the body's own spacing.
+   let s=1;
+   for(let i=0;i<48 && fit.getBoundingClientRect().height>room();i++){{ s-=0.015; fit.style.transform='scale('+s+')'; }}
+   let slack=room()-fit.getBoundingClientRect().height;
+   if(s>0.999 && slack>24){{
+     fit.querySelector('.body').style.gap=Math.min(74,14+slack/4)+'px';
+     slack=room()-fit.getBoundingClientRect().height;
+     if(slack>20) fit.style.marginTop=Math.min(120,slack/2)+'px';   // centre what is left
+   }}
+   document.body.dataset.scale=s.toFixed(3); document.body.dataset.ready='1';
+ }})();
+</script></body></html>"""
+
+
+# ---------------------------------------------------------------- render
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")
+
+
+def render(briefs, out, sizes=("feed", "story"), sheet=None, base=None):
+    from playwright.sync_api import sync_playwright
+    base = Path(base or HERE)
+    themes = json.loads((HERE / "themes.json").read_text(encoding="utf-8"))
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    work = out / "_html"; work.mkdir(exist_ok=True)
+    made = []
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(args=["--force-color-profile=srgb", "--font-render-hinting=none"])
+        for b in briefs:
+            theme = themes[b["client"]]
+            t = theme.get("v3")
+            if not t: raise SystemExit(f"no v3 theme for {b['client']}")
+            name = f'{b.get("date","")}_{b["client"]}_{b.get("type","post")}_{slug(b.get("slug") or b.get("title_en") or "poster")}'
+            scales = {}
+            for size in sizes:
+                w, h = SIZES[size]
+                hp = work / f"{name}_{size}.html"
+                hp.write_text(page(b, theme, t, size, base), encoding="utf-8")
+                pg = br.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
+                pg.goto(hp.resolve().as_uri())
+                pg.wait_for_function("document.body.dataset.ready==='1'", timeout=30000)
+                d = out / b["client"]; d.mkdir(parents=True, exist_ok=True)
+                f = d / f"{name}_{size}.png"
+                pg.screenshot(path=str(f))
+                scales[size] = float(pg.evaluate("document.body.dataset.scale"))
+                pg.close(); made.append(f)
+            flag = " ⚠ tight" if min(scales.values()) < 0.78 else ""
+            print(f'{name}: ok (' + ", ".join(f"{k} {v:.2f}" for k, v in scales.items()) + ")" + flag)
+        br.close()
+    if sheet:
+        contact(made, sheet)
+    return made
+
+
+def contact(files, path, per_row=4, cell=(360, 450)):
+    from PIL import Image
+    feeds = [f for f in files if f.name.endswith("_feed.png")] or files
+    rows = math.ceil(len(feeds) / per_row)
+    im = Image.new("RGB", (cell[0] * min(per_row, len(feeds)), cell[1] * rows), "white")
+    for i, f in enumerate(feeds):
+        im.paste(Image.open(f).convert("RGB").resize(cell), ((i % per_row) * cell[0], (i // per_row) * cell[1]))
+    im.save(path, quality=88)
+    print("contact sheet:", path)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("briefs"); ap.add_argument("--out", default="out")
+    ap.add_argument("--sizes", default="feed,story"); ap.add_argument("--sheet")
+    ap.add_argument("--base", help="folder that relative art paths are resolved against")
+    a = ap.parse_args()
+    bs = json.loads(Path(a.briefs).read_text(encoding="utf-8"))
+    render(bs if isinstance(bs, list) else [bs], a.out, tuple(a.sizes.split(",")),
+           a.sheet, a.base or Path(a.briefs).resolve().parent)
