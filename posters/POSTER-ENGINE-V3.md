@@ -34,8 +34,11 @@ Pick by what the content is, not by clinic. Each clinic has a default in
 - `tone`: `blue` (neutral), `green` (do), `red` (don't / warning), `gold` (highlight).
 - `cols`: 3 reads best; 4 only for short labels; 2 for the `beauty` archetype.
 - Labels: 2–5 Nepali words. Anything longer belongs in the caption, not the poster.
-- `icon`: a name from `posters/icons.py` (57 of them). It is also the fallback
-  medallion shown until the hero art arrives, so always set it.
+- Every cell takes `img` — a cut-out 3D render — and that is what the clinics' own
+  posters use. `icon` (a name from `posters/icons.py`) is the fallback for a cell
+  with no picture yet; set it on the brief too, because it is the medallion shown
+  in the hero zone until the hero art arrives.
+- A poster with no `img` anywhere reads as a generic template. Generate the spots.
 
 ## 3. Art — Claude directs, Nano Banana draws (through Flow)
 
@@ -70,6 +73,14 @@ returns a sofa, and the cut-out then keeps a grey rectangle:
 
 For an object, the same tail plus "no shadow under them, no reflection, no surface,
 no table, no gradient".
+
+**Spot images.** Each panel cell wants its own small object (shower head, soap,
+moisturiser jar, lip balm, liver, scale, DNA, endoscope…). `flow_agent_images`
+makes up to 50 in one parallel batch at 0 credits — far faster than `flow_generate`,
+which paces one per minute. Use the same tail as the hero: *"floating on a completely
+empty pure white background with absolutely no shadow and no surface"*. Cut them out
+with `fade=False` (an object is not cropped by the frame). The set in
+`posters/examples/spots/` is reusable — check it before generating anything new.
 
 **Cut-out thresholds** that worked: people 238, beauty portraits 232, 3D objects on a
 soft grey sweep 224. Check the result over a coloured background before using it —

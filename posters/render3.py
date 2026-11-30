@@ -131,36 +131,52 @@ def logo_block(t, base: Path, theme):
     return f'<div class="brandrow">{img}{side}</div>'
 
 
-def panel_block(p, t):
+def cell_art(it, base: Path, t):
+    """A rendered object beats a line icon: the clinics' own posters use pictures."""
+    src = art_src(it.get("img"), base)
+    if src:
+        return f'<span class="cim"><img src="{src}" alt=""/></span>'
+    return f'<span class="icw">{icon(it.get("icon", "check"))}</span>'
+
+
+def panel_block(p, t, base: Path = None):
+    base = base or HERE
     tone = {"blue": t["pill_bg"], "green": t["good"], "red": t["hot"], "gold": t["gold"]}.get(p.get("tone", "blue"), t["pill_bg"])
     ink = t["badge_ink"] if p.get("tone") == "gold" else "#fff"
     cols = p.get("cols") or min(4, max(1, len(p.get("items", []))))
     items = []
     for it in p.get("items", []):
-        ic = icon(it.get("icon", "check"))
+        ic = cell_art(it, base, t)
         note = f'<small>{esc(it["note"])}</small>' if it.get("note") else ""
-        items.append(f'<div class="cell"><span class="icw">{ic}</span>'
+        items.append(f'<div class="cell">{ic}'
                      f'<span class="lbl">{esc(it.get("label",""))}</span>{note}</div>')
     return (f'<section class="panel"><h3 class="pill" style="background:{tone};color:{ink}">'
             f'{esc(p.get("title",""))}</h3>'
             f'<div class="cells" style="grid-template-columns:repeat({cols},1fr)">{"".join(items)}</div></section>')
 
 
-def list_block(p, t):
+def list_block(p, t, base: Path = None):
     """A tick list, the way APL's posters read."""
+    base = base or HERE
     rows = []
     for it in p.get("items", []):
-        rows.append(f'<li><span class="tick">{icon(it.get("icon","check"))}</span>'
-                    f'<span>{hi(it.get("label",""))}</span></li>')
+        src = art_src(it.get("img"), base)
+        mark = (f'<span class="lim"><img src="{src}" alt=""/></span>' if src
+                else f'<span class="tick">{icon(it.get("icon","check"))}</span>')
+        rows.append(f'<li>{mark}<span>{hi(it.get("label",""))}</span></li>')
     head = (f'<h3 class="pill" style="background:{t["pill_bg"]};color:#fff">{esc(p["title"])}</h3>'
             if p.get("title") else "")
     return f'<section class="panel list">{head}<ul>{"".join(rows)}</ul></section>'
 
 
-def alert_block(a, t):
-    items = "".join(
-        f'<div class="acell"><span class="icw">{icon(it.get("icon","warning"))}</span>'
-        f'<span>{esc(it.get("label",""))}</span></div>' for it in a.get("items", []))
+def alert_block(a, t, base: Path = None):
+    base = base or HERE
+    def one(it):
+        src = art_src(it.get("img"), base)
+        mark = (f'<span class="aim"><img src="{src}" alt=""/></span>' if src
+                else f'<span class="icw">{icon(it.get("icon","warning"))}</span>')
+        return f'<div class="acell">{mark}<span>{esc(it.get("label",""))}</span></div>'
+    items = "".join(one(it) for it in a.get("items", []))
     return (f'<section class="alert"><h3 class="pill" style="background:{t["hot"]};color:#fff">'
             f'{esc(a.get("title",""))}</h3><div class="acells">{items}</div></section>')
 
@@ -230,14 +246,23 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .pill{{display:inline-block;font-weight:800;font-size:27px;line-height:1.2;padding:7px 22px;
   border-radius:999px;margin:-30px 0 12px;box-shadow:0 10px 20px -12px rgba(0,0,0,.5)}}
 .cells{{display:grid;gap:10px}}
-.cell{{background:{t['panel_soft']};border-radius:16px;padding:12px 8px 10px;text-align:center;
-  display:flex;flex-direction:column;align-items:center;gap:7px}}
+.cell{{background:{t['panel_soft']};border-radius:18px;padding:12px 9px 11px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:8px}}
 .icw{{color:{t['brand2']};display:block}}
 .ic{{width:40px;height:40px;display:block}}
+.cim{{display:flex;align-items:center;justify-content:center;width:100%;height:{int(h*0.072)}px}}
+.cim img{{max-height:100%;max-width:92%;object-fit:contain;
+  filter:drop-shadow(0 10px 12px rgba(10,30,70,.16))}}
+.lim{{flex:0 0 auto;width:96px;height:96px;display:flex;align-items:center;justify-content:center;
+  background:{t['panel_soft']};border-radius:18px}}
+.lim img{{max-width:86%;max-height:86%;object-fit:contain;
+  filter:drop-shadow(0 6px 8px rgba(10,30,70,.15))}}
+.aim{{flex:0 0 auto;width:48px;height:48px;display:flex;align-items:center;justify-content:center}}
+.aim img{{max-width:100%;max-height:100%;object-fit:contain}}
 .lbl{{font-size:21px;font-weight:600;line-height:1.26;color:{t['ink']}}}
 .cell small{{font-size:17px;color:{t['ink2']};font-weight:500;line-height:1.2}}
 .panel.list ul{{list-style:none;display:flex;flex-direction:column;gap:11px}}
-.panel.list li{{display:flex;align-items:flex-start;gap:12px;font-size:26px;font-weight:600;line-height:1.34}}
+.panel.list li{{display:flex;align-items:center;gap:16px;font-size:26px;font-weight:600;line-height:1.34}}
 .tick{{color:{t['good']};flex:0 0 auto}}
 .tick .ic{{width:32px;height:32px}}
 
@@ -309,16 +334,16 @@ def page(b, theme, t, size, base: Path):
         body.append(f'<div class="stat"><b>{esc(b["stat"]["value"])}</b>'
                     f'<span>{esc(b["stat"]["label"])}</span></div>')
     for p in lists:
-        body.append(list_block(p, t))
+        body.append(list_block(p, t, base))
     if len(pairs) >= 2:
         for i in range(0, len(pairs) - len(pairs) % 2, 2):
-            body.append(f'<div class="grid2">{panel_block(pairs[i], t)}{panel_block(pairs[i+1], t)}</div>')
+            body.append(f'<div class="grid2">{panel_block(pairs[i], t, base)}{panel_block(pairs[i+1], t, base)}</div>')
         if len(pairs) % 2:
-            body.append(panel_block(pairs[-1], t))
+            body.append(panel_block(pairs[-1], t, base))
     elif pairs:
-        body.append(panel_block(pairs[0], t))
+        body.append(panel_block(pairs[0], t, base))
     if b.get("alert"):
-        body.append(alert_block(b["alert"], t))
+        body.append(alert_block(b["alert"], t, base))
     if b.get("cta_ne") or theme.get("cta_ne"):
         body.append(f'<div class="cta">{esc(b.get("cta_ne") or theme["cta_ne"])}</div>')
     if b.get("source"):
@@ -340,6 +365,11 @@ def page(b, theme, t, size, base: Path):
    // fixed canvas. Slack at the bottom is taken up by the body's own spacing.
    let s=1;
    for(let i=0;i<48 && fit.getBoundingClientRect().height>room();i++){{ s-=0.015; fit.style.transform='scale('+s+')'; }}
+   // transform:scale shrinks the picture but NOT the layout box, so the footer was
+   // still pushed down by the full height and clipped off the page. Give back the
+   // difference as negative margin.
+   const h0=fit.offsetHeight;
+   if(s<0.999) fit.style.marginBottom=(-(h0*(1-s)))+'px';
    let slack=room()-fit.getBoundingClientRect().height;
    if(s>0.999 && slack>24){{
      fit.querySelector('.body').style.gap=Math.min(74,14+slack/4)+'px';

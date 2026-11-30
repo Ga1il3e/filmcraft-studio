@@ -6,7 +6,10 @@
   "type": "event",
   "slug": "world-aids-day",
   "icon": "blood",
-  "title_ne": "विश्व एड्स दिवस",
+  "hero": {
+   "art": "work/art/scene-08.png"
+  },
+  "title_ne": "विश्व [एड्स] दिवस",
   "title_en": "World AIDS Day · 1 Dec",
   "subtitle_ne": "HIV छ कि छैन, थाहा पाउने एउटै उपाय: जाँच",
   "banner_ne": "धेरैजसोमा सुरुमा कुनै लक्षण देखिँदैन !",
@@ -15,19 +18,19 @@
     "kind": "list",
     "items": [
      {
-      "icon": "drop",
+      "img": "examples/spots/scene-08.png",
       "label": "सानो रगत नमुनाबाट जाँच हुन्छ"
      },
      {
-      "icon": "clock",
+      "img": "examples/spots/scene-30.png",
       "label": "समयमै थाहा पाए लामो र स्वस्थ जीवन सम्भव"
      },
      {
-      "icon": "shield",
+      "img": "examples/spots/scene-31.png",
       "label": "रिपोर्ट पूर्ण रूपमा गोप्य राखिन्छ"
      },
      {
-      "icon": "stethoscope",
+      "img": "examples/spots/scene-20.png",
       "label": "कुन जाँच चाहिन्छ, डाक्टरसँग सल्लाह लिनुहोस्"
      }
     ]
@@ -43,6 +46,9 @@
   "type": "myth_fact",
   "slug": "fatty-liver-myths",
   "icon": "liver",
+  "hero": {
+   "art": "work/art/scene-05.png"
+  },
   "title_ne": "कलेजोमा [बोसो]",
   "title_en": "Fatty Liver",
   "subtitle_ne": "के साँचो, के भ्रम?",
@@ -50,14 +56,14 @@
    {
     "title": "भ्रम",
     "tone": "red",
-    "cols": 1,
+    "cols": 2,
     "items": [
      {
-      "icon": "cross",
-      "label": "रक्सी नपिउनेलाई कलेजोमा बोसो लाग्दैन"
+      "img": "examples/spots/scene-06.png",
+      "label": "रक्सी नपिउनेलाई बोसो लाग्दैन"
      },
      {
-      "icon": "cross",
+      "img": "examples/spots/scene-05.png",
       "label": "कलेजो बिग्रिए सुरुमै दुख्छ"
      }
     ]
@@ -65,15 +71,15 @@
    {
     "title": "यथार्थ",
     "tone": "green",
-    "cols": 1,
+    "cols": 2,
     "items": [
      {
-      "icon": "check",
-      "label": "मोटोपन, सुगर र कोलेस्ट्रोल पनि मुख्य कारण हुन्"
+      "img": "examples/spots/scene-07.png",
+      "label": "मोटोपन र सुगर पनि मुख्य कारण"
      },
      {
-      "icon": "check",
-      "label": "सुरुमा प्रायः लक्षण हुँदैन, जाँचबाट मात्र थाहा हुन्छ"
+      "img": "examples/spots/scene-08.png",
+      "label": "जाँचबाट मात्र थाहा हुन्छ"
      }
     ]
    }
@@ -82,24 +88,21 @@
    "title": "कहिले जाँच गराउने ?",
    "items": [
     {
-     "icon": "scale",
+     "img": "examples/spots/scene-07.png",
      "label": "तौल बढी भएमा"
     },
     {
-     "icon": "drop",
+     "img": "examples/spots/scene-17.png",
      "label": "सुगर वा कोलेस्ट्रोल भएमा"
     },
     {
-     "icon": "belly",
+     "img": "examples/spots/scene-28.png",
      "label": "दाहिने पेट भारी लागेमा"
     }
    ]
   },
   "cta_ne": "परामर्शका लागि सम्पर्क गर्नुहोस्।",
-  "source": "AASLD · MASLD (fatty liver) guidance",
-  "hero": {
-   "art": "work/art/scene-05.png"
-  }
+  "source": "AASLD · MASLD (fatty liver) guidance"
  },
  {
   "_id": "88ae23aa-0e26-476d-8d2a-92e362ca3b8d",
@@ -108,6 +111,9 @@
   "type": "did_you_know",
   "slug": "winter-shower",
   "icon": "shower",
+  "hero": {
+   "art": "work/art/scene-03.png"
+  },
   "title_ne": "जाडोमा लामो तातो पानी छालाको [दुस्मन]",
   "title_en": "Winter Showers",
   "subtitle_ne": "नुहाउने समय ५–१० मिनेट मात्र राख्नुहोस्",
@@ -118,11 +124,11 @@
     "cols": 2,
     "items": [
      {
-      "icon": "thermo",
+      "img": "examples/spots/scene-09.png",
       "label": "मन्तातो पानीले प्राकृतिक तेल जोगिन्छ"
      },
      {
-      "icon": "soap",
+      "img": "examples/spots/scene-10.png",
       "label": "कडा साबुनले छाला सुख्खा बनाउँछ"
      }
     ]
@@ -133,21 +139,18 @@
     "cols": 2,
     "items": [
      {
-      "icon": "drop",
+      "img": "examples/spots/scene-11.png",
       "label": "नुहाएपछि तुरुन्तै moisturizer"
      },
      {
-      "icon": "lips",
+      "img": "examples/spots/scene-12.png",
       "label": "ओठलाई lip balm दिनमा पटक–पटक"
      }
     ]
    }
   ],
   "cta_ne": "चिलाउने वा फुट्ने बढे dermatologist सँग परामर्श गर्नुहोस्।",
-  "source": "American Academy of Dermatology (AAD)",
-  "hero": {
-   "art": "work/art/scene-03.png"
-  }
+  "source": "American Academy of Dermatology (AAD)"
  },
  {
   "_id": "0ffa9047-8c29-454a-a6e8-dded012d4e95",
@@ -156,6 +159,9 @@
   "type": "tips",
   "slug": "winter-elderly",
   "icon": "heart",
+  "hero": {
+   "art": "work/art/scene-07.png"
+  },
   "title_ne": "जाडोमा [ज्येष्ठ नागरिक] को ख्याल",
   "subtitle_ne": "घरमै गर्न सकिने चार कुरा",
   "panels": [
@@ -163,29 +169,26 @@
     "kind": "list",
     "items": [
      {
-      "icon": "wind",
-      "label": "बन्द कोठामा कोइला वा ग्यास हिटर नबाल्नुहोस्, हावा आउजाउ गराउनुहोस्"
+      "img": "examples/spots/scene-13.png",
+      "label": "बन्द कोठामा हिटर नबाल्नुहोस्, हावा आउजाउ गराउनुहोस्"
      },
      {
-      "icon": "thermo",
+      "img": "examples/spots/scene-14.png",
       "label": "न्यानो लुगा, विशेष गरी टाउको, हात र खुट्टा"
      },
      {
-      "icon": "bottle",
+      "img": "examples/spots/scene-15.png",
       "label": "तिर्खा नलागे पनि पानी पिउनुहोस्"
      },
      {
-      "icon": "bp",
-      "label": "उच्च रक्तचाप वा सुगर भए नियमित जाँच गराउनुहोस्"
+      "img": "examples/spots/scene-16.png",
+      "label": "रक्तचाप वा सुगर भए नियमित जाँच गराउनुहोस्"
      }
     ]
    }
   ],
   "cta_ne": "बुकिङका लागि सम्पर्क गर्नुहोस्।",
-  "source": "WHO · cold weather and health",
-  "hero": {
-   "art": "work/art/scene-07.png"
-  }
+  "source": "WHO · cold weather and health"
  },
  {
   "_id": "ed483efd-d0d7-473b-bcbb-b72666412626",
@@ -194,6 +197,9 @@
   "type": "research",
   "slug": "lpa-once-in-life",
   "icon": "drop",
+  "hero": {
+   "art": "work/art/scene-06.png"
+  },
   "title_ne": "जीवनमा एकपटक [Lp(a)] जाँच",
   "title_en": "New ACC/AHA Guideline 2026",
   "subtitle_ne": "२०२६ को कोलेस्ट्रोल निर्देशिकाले सबै वयस्कलाई सिफारिस गरेको",
@@ -202,29 +208,26 @@
     "kind": "list",
     "items": [
      {
-      "icon": "drop",
+      "img": "examples/spots/scene-17.png",
       "label": "Lp(a) रगतमा हुने एक प्रकारको बोसो कण हो"
      },
      {
-      "icon": "shield",
-      "label": "धेरैजसो वंशाणुगत हुन्छ, सामान्य लिपिड जाँचमा प्रायः पर्दैन"
+      "img": "examples/spots/scene-18.png",
+      "label": "धेरैजसो वंशाणुगत, सामान्य लिपिड जाँचमा पर्दैन"
      },
      {
-      "icon": "heart",
+      "img": "examples/spots/scene-19.png",
       "label": "परिवारमा सानै उमेरमा मुटुरोग भए झन् महत्त्वपूर्ण"
      },
      {
-      "icon": "stethoscope",
+      "img": "examples/spots/scene-20.png",
       "label": "कुन जाँच चाहिन्छ, डाक्टरसँग सल्लाह लिनुहोस्"
      }
     ]
    }
   ],
   "cta_ne": "आजै सम्पर्क गर्नुहोस्।",
-  "source": "2026 ACC/AHA Dyslipidemia Guideline",
-  "hero": {
-   "art": "work/art/scene-06.png"
-  }
+  "source": "2026 ACC/AHA Dyslipidemia Guideline"
  },
  {
   "_id": "b822a545-a9be-4cf1-89b1-fdea5f244982",
@@ -233,6 +236,9 @@
   "type": "research",
   "slug": "who-child-obesity-guideline",
   "icon": "scale",
+  "hero": {
+   "art": "work/art/scene-10.png"
+  },
   "title_ne": "बालबालिकाको [मोटोपना]",
   "title_en": "WHO guideline, October 2026",
   "subtitle_ne": "सन् १९९० देखि ५–१९ वर्षकामा मोटोपना २% बाट ८% पुग्यो",
@@ -241,19 +247,19 @@
     "kind": "list",
     "items": [
      {
-      "icon": "veg",
-      "label": "पहिलो उपाय: सन्तुलित खाना, खेलकुद र बानी सुधार"
+      "img": "examples/spots/scene-21.png",
+      "label": "पहिलो उपाय: सन्तुलित खाना र बानी सुधार"
      },
      {
-      "icon": "run",
+      "img": "examples/spots/scene-22.png",
       "label": "परिवार सँगै बदलिँदा बच्चालाई सजिलो हुन्छ"
      },
      {
-      "icon": "noPhone",
+      "img": "examples/spots/scene-23.png",
       "label": "मोबाइलका कार्यक्रम अभिभावकको निगरानीमा मात्र"
      },
      {
-      "icon": "stethoscope",
+      "img": "examples/spots/scene-07.png",
       "label": "तौलको चिन्ता भए डाक्टरसँग जाँच गराउनुहोस्"
      }
     ]
@@ -269,6 +275,9 @@
   "type": "research",
   "slug": "sunscreen-price-study",
   "icon": "sun",
+  "hero": {
+   "art": "work/spots/scene-01.png"
+  },
   "title_ne": "महँगो होइन, [नियमित] sunscreen ले जोगाउँछ",
   "title_en": "JAMA Dermatology 2026",
   "subtitle_ne": "उस्तै SPF को मूल्यमा १७ गुणासम्म फरक",
@@ -279,11 +288,11 @@
     "cols": 2,
     "items": [
      {
-      "icon": "spf",
+      "img": "examples/spots/scene-01.png",
       "label": "SPF 30+ र broad-spectrum"
      },
      {
-      "icon": "sun",
+      "img": "examples/spots/scene-02.png",
       "label": "जाडोमा पनि हरेक दिन"
      }
     ]
@@ -294,18 +303,21 @@
     "cols": 2,
     "items": [
      {
-      "icon": "shield",
+      "img": "examples/spots/scene-03.png",
       "label": "टोपी र लामो बाहुला"
      },
      {
-      "icon": "face",
+      "img": "examples/spots/scene-04.png",
       "label": "दाग बढे परामर्श"
      }
     ]
    }
   ],
   "cta_ne": "आजै परामर्शका लागि सम्पर्क गर्नुहोस्।",
-  "source": "JAMA Dermatology 2026 · AAD"
+  "source": "JAMA Dermatology 2026 · AAD",
+  "spot": {
+   "art": "work/spots/scene-02.png"
+  }
  },
  {
   "_id": "0ff42384-d63f-45e1-b809-5ff3c7a370d5",
@@ -314,6 +326,9 @@
   "type": "research",
   "slug": "colorectal-screening-45",
   "icon": "colon",
+  "hero": {
+   "art": "work/art/scene-12.png"
+  },
   "title_ne": "४५ वर्ष पुगेपछि [आन्द्राको] क्यान्सर जाँच",
   "title_en": "American Cancer Society 2026",
   "subtitle_ne": "लक्षण नभए पनि नियमित जाँच गर्नुपर्छ",
@@ -322,15 +337,15 @@
     "kind": "list",
     "items": [
      {
-      "icon": "report",
-      "label": "दिसा जाँच (FIT) हरेक वर्ष, वा कोलोनोस्कोपी १० वर्षमा एकपटक"
+      "img": "examples/spots/scene-25.png",
+      "label": "दिसा जाँच (FIT) हरेक वर्ष"
      },
      {
-      "icon": "scope",
-      "label": "दिसा वा रगत जाँच पोजिटिभ आए कोलोनोस्कोपी गर्नैपर्छ"
+      "img": "examples/spots/scene-26.png",
+      "label": "वा कोलोनोस्कोपी १० वर्षमा एकपटक"
      },
      {
-      "icon": "heart",
+      "img": "examples/spots/scene-20.png",
       "label": "परिवारमा यो क्यान्सर भए डाक्टरसँग चाँडै सल्लाह"
      }
     ]
@@ -340,15 +355,15 @@
    "title": "ढिला नगर्नुहोस्",
    "items": [
     {
-     "icon": "blood",
+     "img": "examples/spots/scene-28.png",
      "label": "दिसामा रगत देखिए"
     },
     {
-     "icon": "toilet",
+     "img": "examples/spots/scene-27.png",
      "label": "दिसाको बानी फेरिए"
     },
     {
-     "icon": "scale",
+     "img": "examples/spots/scene-07.png",
      "label": "कारणबिनै तौल घटे"
     }
    ]
