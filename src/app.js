@@ -26,21 +26,30 @@ const parseTc = t => { if (!t) return null; const m = String(t).trim().match(/^(
 let toastSet = null;
 function toast(msg, err) { toastSet && toastSet({ msg, err }); setTimeout(() => toastSet && toastSet(null), err ? 6000 : 2500); }
 async function q(p) { const { data, error } = await p; if (error) { toast(error.message, true); throw error; } return data; }
+/* A Drive image only loads for a viewer signed into that Drive account, so every
+   image the app shows is also uploaded to Supabase Storage; Drive is the fallback. */
+const dimg = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
 const CLIENT_TINT = { 'APL': ['#3d3a8c', '#e9282a'], 'Gandaki-Health-Care': ['#0f6e6e', '#5fd0b8'], 'Kesar-Medispa': ['#5b2a86', '#d9a441'], 'Pokhara-Gastro': ['#16407a', '#4aa3df'] };
 const CLIENT_SHORT = { 'APL': 'APL', 'Gandaki-Health-Care': 'GHC', 'Kesar-Medispa': 'KM', 'Pokhara-Gastro': 'PG' };
 /* video id -> Drive file id of its cover (or master frame when there is no cover) */
 async function thumbMap(videoIds) {
   if (!videoIds.length) return {};
-  const rows = await q(sb.from('deliverables').select('video_id,kind,drive_file_id').in('video_id', videoIds).eq('is_current', true).in('kind', ['cover', 'master', 'poster']).not('drive_file_id', 'is', null));
+  const [rows, vids] = await Promise.all([
+    q(sb.from('deliverables').select('video_id,kind,drive_file_id').in('video_id', videoIds).eq('is_current', true).in('kind', ['cover', 'master', 'poster']).not('drive_file_id', 'is', null)),
+    q(sb.from('videos').select('id,thumb_url').in('id', videoIds).not('thumb_url', 'is', null)),
+  ]);
   const rank = { cover: 0, poster: 1, master: 2 }, m = {};
   rows.forEach(r => { if (!m[r.video_id] || rank[r.kind] < rank[m[r.video_id].kind]) m[r.video_id] = r; });
-  return Object.fromEntries(Object.entries(m).map(([k, r]) => [k, r.drive_file_id]));
+  const out = Object.fromEntries(Object.entries(m).map(([k, r]) => [k, dimg(r.drive_file_id, 400)]));
+  vids.forEach(v => { out[v.id] = v.thumb_url; });   // a real still beats a Drive link
+  return out;
 }
 function Thumb({ id, client, size }) {
   const [bad, setBad] = useState(false);
   const [a, b] = CLIENT_TINT[client] || ['#2f7d32', '#8fd06a'];
   const cls = 'thumb thumb-' + (size || 'm');
-  if (id && !bad) return html`<img class=${cls} loading="lazy" src=${'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400'} alt="" onError=${() => setBad(true)}/>`;
+  const src = !id ? null : (/^https?:/.test(id) ? id : dimg(id, 400));
+  if (src && !bad) return html`<img class=${cls} loading="lazy" src=${src} alt="" onError=${() => setBad(true)}/>`;
   return html`<span class=${cls + ' ph'} style=${`background:linear-gradient(160deg,${a},${b})`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.5v9l7.5-4.5z" fill="currentColor"/></svg><small>${CLIENT_SHORT[client] || ''}</small></span>`;
 }
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast('Copy failed: select the text and copy it by hand', true); } }
@@ -220,7 +229,7 @@ function Library({ client }) {
 function Media({ d, cover }) {
   if (!d) return html`<div class="player">No file</div>`;
   const wide = /16x9|1920x1080/i.test(d.file_name);
-  if (!d.drive_file_id) return html`<div class=${'player' + (wide ? ' wide' : '')}><div style="padding:20px">Not in Drive yet<div class="mono" style="margin-top:8px;color:#888">${d.drive_path}</div></div></div>`;
+  if (!d.drive_file_id) return html`<div class=${'player' + (wide ? ' wide' : '')} style=${d.thumb_url ? `background:#000 center/contain no-repeat url(${JSON.stringify(d.thumb_url)})` : ''}><div style="padding:20px;background:rgba(0,0,0,.55);border-radius:10px">Not in Drive yet<div class="mono" style="margin-top:8px;color:#bbb">${d.drive_path}</div></div></div>`;
   const img = /\.(png|jpe?g|webp)$/i.test(d.file_name);
   return html`<div class=${'player' + (wide ? ' wide' : '')}>${img
     ? html`<img src=${'https://drive.google.com/thumbnail?id=' + encodeURIComponent(d.drive_file_id) + '&sz=w1200'} alt=${d.file_name}/>`
@@ -376,7 +385,7 @@ function VideoDetail({ id, me }) {
     <div class="card" style="margin-top:14px">
      <div class="tabs">${[['comments', `Comments (${d.cm.length})`], ['requests', `Change requests (${d.cr.length})`], ['assets', `AI assets (${d.aj.length})`], ['timeline', 'Timeline']].map(([k, n]) => html`<button class=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${n}</button>`)}</div>
      ${tab === 'assets' && html`<div><p class="meta">Stills, clips and voice lines generated for this video through Google AI Studio. Claude writes the prompt from the concept; the PC worker makes the file; it lands in <span class="mono">${v.client_id}/Assets</span> in Drive.</p>
-        ${d.aj.map(j => html`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">${j.result_drive_file_id && j.kind === 'image' ? html`<img src=${dimg(j.result_drive_file_id, 300)} style="width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px" alt=""/>` : html`<${St} s=${j.status}/>`}<span class="sp" style="font-size:14px">${j.kind} · ${j.purpose} · ${j.prompt}</span>${j.result_drive_file_id && html`<a href=${'https://drive.google.com/file/d/' + j.result_drive_file_id + '/view'} target="_blank" rel="noopener">open</a>`}</div>`)}
+        ${d.aj.map(j => html`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">${(j.result_url || j.result_drive_file_id) && j.kind === 'image' ? html`<img src=${j.result_url || dimg(j.result_drive_file_id, 300)} style="width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px" alt=""/>` : html`<${St} s=${j.status}/>`}<span class="sp" style="font-size:14px">${j.kind} · ${j.purpose} · ${j.prompt}</span>${j.result_drive_file_id && html`<a href=${'https://drive.google.com/file/d/' + j.result_drive_file_id + '/view'} target="_blank" rel="noopener">open</a>`}</div>`)}
         ${admin && html`<p style="margin-top:10px"><button class="btn" onClick=${() => setDlg('asset')}>Queue an AI asset</button></p>`}</div>`}
      ${tab === 'comments' && html`<div>${d.cm.map(c => html`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="meta">${who(c.members)} · ${fmtDate(c.created_at)}</div><div style="white-space:pre-wrap">${c.body}</div></div>`)}
         <div class="row" style="margin-top:10px"><input class="sp" placeholder="Write a comment" value=${comment} onInput=${e => setComment(e.target.value)} onKeyDown=${e => e.key === 'Enter' && addComment()}/><button class="btn" onClick=${addComment}>Post</button></div></div>`}
@@ -394,17 +403,18 @@ function VideoDetail({ id, me }) {
 }
 
 /* ------------------------------------------------ posters */
-const dimg = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
-function PosterImg({ id, w = 600, cls = '' }) {
+function PosterImg({ id, url, w = 600, cls = '' }) {
   const [bad, setBad] = useState(false);
-  if (!id || bad) return html`<div class=${'player ' + cls} style="aspect-ratio:4/5;border-radius:10px;font-size:13px">Not in Drive yet</div>`;
-  return html`<img class=${cls} loading="lazy" src=${dimg(id, w)} alt="" onError=${() => setBad(true)}/>`;
+  const src = url || (id ? dimg(id, w) : null);
+  if (!src || bad) return html`<div class=${'player ' + cls} style="aspect-ratio:4/5;border-radius:10px;font-size:13px">Image not uploaded yet</div>`;
+  return html`<img class=${cls} loading="lazy" src=${src} alt="" onError=${() => setBad(true)}/>`;
 }
 function Lightbox({ p, me, onClose, onChanged }) {
   const admin = me.role === 'admin';
   const [size, setSize] = useState('feed'); const [edit, setEdit] = useState(null); const [dlg, setDlg] = useState(null); const [prompt, setPrompt] = useState(p.art_prompt || '');
   useEffect(() => { const f = e => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
   const id = size === 'feed' ? p.feed_drive_file_id : p.story_drive_file_id;
+  const url = size === 'feed' ? p.feed_url : p.story_url;
   async function setStatus(st) { await q(sb.from('posters').update({ status: st }).eq('id', p.id)); toast(STATUS[st]); onChanged(); }
   async function save() { await q(sb.from('posters').update({ caption_facebook: edit.caption_facebook, caption_instagram: edit.caption_instagram, caption_tiktok: edit.caption_tiktok, hashtags: edit.hashtags, headline: edit.headline, checks: edit.checks }).eq('id', p.id)); toast('Saved'); setEdit(null); onChanged(); }
   async function regen() {
@@ -416,7 +426,7 @@ function Lightbox({ p, me, onClose, onChanged }) {
     toast('Art job queued. The PC worker will draw it and the next poster run will re-render.'); setDlg(null); onChanged();
   }
   return html`<div class="lb" onClick=${e => e.target === e.currentTarget && onClose()}>
-   <div class="img"><${PosterImg} id=${id} w=${1600}/></div>
+   <div class="img"><${PosterImg} id=${id} url=${url} w=${1600}/></div>
    <div class="side">
     <div class="row"><h3 class="sp" style="margin:0">${p.headline || p.topic}</h3><button class="btn sm" onClick=${onClose} aria-label="Close">✕</button></div>
     <p class="meta">${CLIENT_NAME[p.client_id]} · ${fmtDate(p.post_date)} ${bs(p.post_date)} · ${TYPE_LABEL[p.poster_type] || p.poster_type || ''}</p>
@@ -459,7 +469,7 @@ function Posters({ client, me }) {
   const setV = v => { setView(v); try { localStorage.setItem('fc-pview', v); } catch {} };
   const card = x => html`<div class=${'pc' + (sel.has(x.id) ? ' sel' : '')} key=${x.id} onClick=${() => setOpen(x.id)} style=${x.post_date === today ? 'border-color:var(--acc)' : ''}>
     ${admin && html`<input class="ck" type="checkbox" checked=${sel.has(x.id)} onClick=${e => e.stopPropagation()} onChange=${() => toggle(x.id)} aria-label="Select"/>`}
-    <${PosterImg} id=${x.feed_drive_file_id} w=${500}/>
+    <${PosterImg} id=${x.feed_drive_file_id} url=${x.feed_url} w=${500}/>
     <div class="row" style="margin-top:8px"><span class="meta">${x.post_date === today ? 'Today' : fmtDate(x.post_date)}</span><span class="sp"></span>${view !== 'board' && html`<${St} s=${x.status}/>`}</div>
     <div style="font-weight:700;line-height:1.3;margin-top:2px">${x.headline || x.topic}</div>
     <div class="meta">${CLIENT_SHORT[x.client_id]} · ${TYPE_LABEL[x.poster_type] || x.poster_type || ''}${x.hero_job_id && !x.render_version > 1 ? ' · art pending' : ''}</div></div>`;
@@ -481,7 +491,7 @@ function Jobs({ client, me }) {
   const rows = d.filter(j => !f || j.status === f);
   const counts = {}; d.forEach(j => counts[j.status] = (counts[j.status] || 0) + 1);
   async function set(j, status, extra = {}) { await q(sb.from('asset_jobs').update({ status, ...extra }).eq('id', j.id)); reload(); }
-  const res = j => j.result_drive_file_id ? (j.kind === 'image' ? html`<img src=${dimg(j.result_drive_file_id, 400)} style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000" alt=""/>` : html`<a class="btn sm" href=${'https://drive.google.com/file/d/' + j.result_drive_file_id + '/view'} target="_blank" rel="noopener">Open result</a>`)
+  const res = j => (j.result_url || j.result_drive_file_id) ? (j.kind === 'image' ? html`<img src=${j.result_url || dimg(j.result_drive_file_id, 400)} style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000" alt=""/>` : html`<a class="btn sm" href=${j.result_url || ('https://drive.google.com/file/d/' + j.result_drive_file_id + '/view')} target="_blank" rel="noopener">Open result</a>`)
     : j.result_drive_path ? html`<span class="meta" title=${(j.result_meta && j.result_meta.local_path) || j.result_drive_path}>${j.result_meta && j.result_meta.staged_local ? 'Made, waiting on the PC for Drive' : 'Saved on the PC, linking to Drive…'}</span>` : html`<div class="player" style="width:120px;aspect-ratio:16/9;border-radius:10px;font-size:12px">${j.status === 'queued' ? 'Waiting for the PC worker' : j.status === 'running' ? 'Generating…' : '—'}</div>`;
   return html`<div class="row"><h2 class="sp">AI studio</h2>${admin && html`<button class="btn pri" onClick=${() => setNw({ kind: 'image', purpose: 'poster_hero', aspect: '16:9', client_id: client || 'APL', prompt: '' })}>New job</button>`}</div>
    <p class="sub">Claude directs; Google AI Studio draws. Images (Nano Banana), clips (Veo) and voices (Gemini TTS) are generated by the worker on the clinic PC and land in the Drive library.</p>
@@ -524,7 +534,7 @@ function Publish({ client, me }) {
   const [d, reload] = useData(async () => {
     const cf = x => client ? x.eq('client_id', client) : x;
     const [sched, posters, videos, caps, dl] = await Promise.all([
-      q(sb.from('schedule').select('*,videos(id,title,client_id,status),posters(id,headline,topic,client_id,status,feed_drive_file_id,story_drive_file_id,caption_facebook,caption_instagram,caption_tiktok,hashtags)').gte('scheduled_for', day + 'T00:00:00').lt('scheduled_for', day + 'T23:59:59').is('posted_at', null)),
+      q(sb.from('schedule').select('*,videos(id,title,client_id,status),posters(id,headline,topic,client_id,status,feed_drive_file_id,story_drive_file_id,feed_url,story_url,caption_facebook,caption_instagram,caption_tiktok,hashtags)').gte('scheduled_for', day + 'T00:00:00').lt('scheduled_for', day + 'T23:59:59').is('posted_at', null)),
       q(cf(sb.from('posters').select('*').eq('post_date', day).in('status', ['approved', 'scheduled']))),
       q(cf(sb.from('videos').select('*').eq('suggested_post_date', day).in('status', ['approved', 'scheduled']))),
       q(sb.from('captions').select('*')), q(sb.from('deliverables').select('*').eq('is_current', true).eq('will_post', true))]);
@@ -545,7 +555,7 @@ function Publish({ client, me }) {
       caps: PLATFORMS.map(([pf, n]) => ({ pf, n, text: (c => c ? c.body + (c.hashtags ? '\n\n' + c.hashtags : '') : '')(vcap(v.id, pf)), first: vcap(v.id, pf)?.first_comment })), files: files(v.id) })),
     ...d.posters.map(p => ({ key: 'p' + p.id, kind: 'poster', title: p.headline || p.topic, client: p.client_id, status: p.status, href: '#/posters', target: { poster_id: p.id },
       caps: [{ pf: 'facebook', n: 'Facebook', text: (p.caption_facebook || '') + '\n\n' + (p.hashtags || '') }, { pf: 'instagram', n: 'Instagram', text: (p.caption_instagram || p.caption_facebook || '') + '\n\n' + (p.hashtags || '') }, { pf: 'tiktok', n: 'TikTok', text: (p.caption_tiktok || '') + ' ' + (p.hashtags || '') }],
-      files: [p.feed_drive_file_id && { kind: 'cover', label: 'Feed 4:5', drive_file_id: p.feed_drive_file_id, file_name: p.feed_file_name }, p.story_drive_file_id && { kind: 'cover', label: 'Story 9:16', drive_file_id: p.story_drive_file_id, file_name: p.story_file_name }].filter(Boolean) }))];
+      files: [(p.feed_url || p.feed_drive_file_id) && { kind: 'cover', label: 'Feed 4:5', url: p.feed_url, drive_file_id: p.feed_drive_file_id, file_name: p.feed_file_name }, (p.story_url || p.story_drive_file_id) && { kind: 'cover', label: 'Story 9:16', url: p.story_url, drive_file_id: p.story_drive_file_id, file_name: p.story_file_name }].filter(Boolean) }))];
   const extra = d.sched.filter(s => !items.some(it => (it.target.video_id && it.target.video_id === s.video_id) || (it.target.poster_id && it.target.poster_id === s.poster_id)));
   const shift = n => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() + n); setDay(iso(x)); };
   return html`<div class="row"><h2 class="sp">Publish</h2><button class="btn" onClick=${() => shift(-1)} aria-label="Previous day">←</button><input type="date" style="width:auto" value=${day} onChange=${e => setDay(e.target.value)}/><button class="btn" onClick=${() => shift(1)} aria-label="Next day">→</button></div>
@@ -554,7 +564,7 @@ function Publish({ client, me }) {
    ${items.map(it => html`<div class="card" key=${it.key} style="margin-bottom:16px">
      <div class="row"><${St} s=${it.status}/><span class="meta">${it.kind} · ${CLIENT_NAME[it.client]}</span><span class="sp"></span><a href=${it.href}>Open</a></div>
      <h3 style="margin:6px 0 10px">${it.title}</h3>
-     <div class="row" style="gap:8px;margin-bottom:10px">${it.files.map(f => f.drive_file_id ? html`<a class="btn sm" href=${'https://drive.google.com/uc?export=download&id=' + f.drive_file_id}>⬇ ${f.label || f.kind} ${f.duration_s ? fmtLen(f.duration_s) : ''}</a>` : html`<span class="btn sm" style="opacity:.6" title="Not in Drive yet">${f.label || f.kind}: not in Drive yet</span>`)}</div>
+     <div class="row" style="gap:8px;margin-bottom:10px">${it.files.map(f => (f.url || f.drive_file_id) ? html`<a class="btn sm" download=${f.file_name || ''} href=${f.url || ('https://drive.google.com/uc?export=download&id=' + f.drive_file_id)}>⬇ ${f.label || f.kind} ${f.duration_s ? fmtLen(f.duration_s) : ''}</a>` : html`<span class="btn sm" style="opacity:.6" title="The file has not been uploaded yet">${f.label || f.kind}: not uploaded yet</span>`)}</div>
      <div class="two" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">${it.caps.map(c => html`<div class="list-row" style="flex-direction:column;align-items:stretch;margin:0">
        <div class="row"><b>${c.n}</b><span class="sp"></span><button class="btn sm" disabled=${!c.text.trim()} onClick=${() => copy(c.text)}>Copy</button>${c.first && html`<button class="btn sm" onClick=${() => copy(c.first)}>1st comment</button>`}${admin && html`<button class="btn sm pri" onClick=${() => posted(it.target, c.pf)}>Posted ✓</button>`}</div>
        <p class="meta" style="white-space:pre-wrap;max-height:120px;overflow:auto;margin:6px 0 0">${c.text.trim() || 'No caption for this platform'}</p></div>`)}</div></div>`)}
