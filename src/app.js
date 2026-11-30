@@ -358,11 +358,31 @@ function Library({ client, me }) {
   const d = d0 && d0.rows;
   if (libErr) return html`<h2>Videos</h2><${Failed} err=${libErr} retry=${reloadLib}/>`;
   if (!d) return html`<h2>Videos</h2><${Skel} n=${6} h=${64}/>`;
-  const rows = d.filter(v => (arch || v.status !== 'archived') && (!st || v.status === st) && (!term || (v.title + ' ' + v.folder).toLowerCase().includes(term.toLowerCase())));
+  const rows = d.filter(v => !(v.status === 'concept' && !v.scaffold_pending && (v.folder || '').startsWith('pending/')) && (arch || v.status !== 'archived') && (!st || v.status === st) && (!term || (v.title + ' ' + v.folder).toLowerCase().includes(term.toLowerCase())));
   const more = d0.count > d.length;
   const waiting = d.filter(v => v.scaffold_pending).length;
+  /* Ideas the weekly planner proposed. Nothing is built until someone takes
+     one up, so an idea nobody wants costs a line on the page and no disk. */
+  const ideas = d.filter(v => v.status === 'concept' && !v.scaffold_pending && (v.folder || '').startsWith('pending/'));
+  async function startIdea(v) {
+    await q(sb.from('videos').update({ scaffold_pending: true }).eq('id', v.id));
+    toast('Started. Its folder is made on the next sync.'); reloadLib();
+  }
+  async function dropIdea(v) {
+    await q(sb.from('videos').update({ status: 'archived' }).eq('id', v.id));
+    toast('Put aside', false, async () => { await q(sb.from('videos').update({ status: 'concept' }).eq('id', v.id)); reloadLib(); });
+    reloadLib();
+  }
   return html`<div class="row"><h2 class="sp">Videos</h2>${me && me.role === 'admin' && html`<button class="btn pri" onClick=${() => setNw(true)}>New video</button>`}</div>
    <p class="sub">${rows.length} shown${d0.count > d.length ? ` · ${d0.count} in total` : ''}.${waiting ? ` ${waiting} waiting for its folder to be made on the archive machine.` : ''}</p>
+   ${ideas.length > 0 && html`<div class="card" style="margin-bottom:16px">
+     <h3 style="margin:0 0 4px">Ideas for you</h3>
+     <p class="meta" style="margin:0 0 10px">Proposed from each clinic's calendar and what has already gone out. Take one up and its folder is made; put it aside and nothing happens.</p>
+     ${ideas.map(v => html`<div class="list-row" key=${v.id}>
+       <div class="sp"><b>${v.title}</b><div class="meta">${CLIENT_NAME[v.client_id]}${v.format ? ' · ' + v.format : ''}${v.length_s ? ' · ' + fmtLen(v.length_s) : ''}${v.suggested_post_date ? ' · post ' + fmtDate(v.suggested_post_date) : ''}</div>
+        ${v.summary && html`<div class="meta" style="margin-top:2px">${v.summary}</div>`}</div>
+       ${me && me.role === 'admin' && html`<button class="btn sm pri" onClick=${() => startIdea(v)}>Start it</button><button class="btn sm" onClick=${() => dropIdea(v)}>Not this one</button>`}</div>`)}
+   </div>`}
    <div class="row" style="margin-bottom:12px"><input style="max-width:280px" placeholder="Search title or folder" value=${term} onInput=${e => setTerm(e.target.value)}/>
     <select style="max-width:200px" value=${st} onChange=${e => setSt(e.target.value)}><option value="">All statuses</option>${Object.entries(STATUS).slice(0, 9).map(([k, n]) => html`<option value=${k}>${n}</option>`)}</select>
     <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:18px" checked=${arch} onChange=${e => setArch(e.target.checked)}/> show archived</label><span class="sp"></span>
@@ -595,9 +615,8 @@ function Lightbox({ p, me, onClose, onChanged }) {
   /* Describe the picture, not the prompt: the art run writes that from the
      recipe and the clinic's style, and picks the aspect from the subject. */
   const [regen, regenning] = useAction(async () => {
-    if (!prompt.trim()) return toast('Say what the picture should show', true);
     const data = await q(sb.from('asset_jobs').insert({ client_id: p.client_id, kind: 'image', purpose: 'poster_hero',
-      brief: prompt.trim(), aspect: '3:4', poster_id: p.id, requested_by: me.email }).select('id').single());
+      brief: prompt.trim() || null, aspect: '3:4', poster_id: p.id, requested_by: me.email }).select('id').single());
     await q(sb.from('posters').update({ hero_job_id: data.id }).eq('id', p.id));
     toast('Asked for. The art run draws it and re-renders this poster.'); setDlg(null); onChanged();
   });
@@ -626,10 +645,11 @@ function Lightbox({ p, me, onClose, onChanged }) {
    </div>
    ${dlg === 'req' && html`<${RequestChanges} target=${{ poster_id: p.id }} me=${me} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); onChanged(); }}/>`}
    ${(dlg === 'sched' || dlg === 'posted') && html`<${ScheduleDlg} target=${{ poster_id: p.id }} posted=${dlg === 'posted'} onClose=${() => setDlg(null)} onDone=${st => { setDlg(null); setStatus(st); }}/>`}
-   ${dlg === 'art' && html`<${Modal} title="Ask for different art" onClose=${() => setDlg(null)}>
-     <p class="meta">Say what the picture should show, in plain words. The art run writes the prompt from it — the clinic's style, the cut-out recipe and the rules about text, logos and real interiors are all applied for you.</p>
-     <textarea style="min-height:120px" value=${prompt} onInput=${e => setPrompt(e.target.value)} placeholder="A woman in her thirties drinking warm water by a window, morning light"></textarea>
-     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${() => setDlg(null)}>Cancel</button><button class="btn pri" disabled=${regenning} onClick=${regen}>${regenning ? 'Asking…' : 'Ask for it'}</button></div><//>`}
+   ${dlg === 'art' && html`<${Modal} title="Different art for this poster" onClose=${() => setDlg(null)}>
+     <p class="meta">You do not have to say anything. The art run already has this poster's headline, topic and brief, and will write a fresh prompt from them in the clinic's style.</p>
+     <label>Only if you want to steer it</label>
+     <textarea style="min-height:90px" value=${prompt} onInput=${e => setPrompt(e.target.value)} placeholder="Optional — e.g. a man this time, or outdoors"></textarea>
+     <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onClick=${() => setDlg(null)}>Cancel</button><button class="btn pri" disabled=${regenning} onClick=${regen}>${regenning ? 'Asking…' : prompt.trim() ? 'Ask for it' : 'Just try again'}</button></div><//>`}
   </div>`;
 }
 function Posters({ client, me }) {
