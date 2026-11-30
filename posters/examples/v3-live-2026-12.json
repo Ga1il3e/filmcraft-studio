@@ -6,37 +6,95 @@
   "type": "event",
   "slug": "world-aids-day",
   "icon": "blood",
-  "hero": {
-   "art": "work/art/scene-08.png"
+  "bleed": {
+   "art": "examples/bleed/apl-aids.jpg"
   },
   "title_ne": "विश्व [एड्स] दिवस",
-  "title_en": "World AIDS Day · 1 Dec",
-  "subtitle_ne": "HIV छ कि छैन, थाहा पाउने एउटै उपाय: जाँच",
-  "banner_ne": "धेरैजसोमा सुरुमा कुनै लक्षण देखिँदैन !",
+  "title_en": "World AIDS Day · 1 December",
+  "subtitle_ne": "HIV छ कि छैन थाहा पाउने एउटै उपाय: जाँच",
   "panels": [
    {
-    "kind": "list",
+    "title": "किन जाँच गराउने ?",
+    "tone": "blue",
+    "cols": 2,
     "items": [
      {
       "img": "examples/spots/scene-08.png",
-      "label": "सानो रगत नमुनाबाट जाँच हुन्छ"
+      "label": "सानो रगत नमुना मात्र चाहिन्छ"
      },
      {
       "img": "examples/spots/scene-30.png",
-      "label": "समयमै थाहा पाए लामो र स्वस्थ जीवन सम्भव"
+      "label": "समयमै थाहा पाए उपचार सम्भव"
      },
      {
       "img": "examples/spots/scene-31.png",
-      "label": "रिपोर्ट पूर्ण रूपमा गोप्य राखिन्छ"
+      "label": "रिपोर्ट पूर्ण रूपमा गोप्य"
      },
      {
-      "img": "examples/spots/scene-20.png",
-      "label": "कुन जाँच चाहिन्छ, डाक्टरसँग सल्लाह लिनुहोस्"
+      "img": "examples/spots/scene-32.png",
+      "label": "छिटो र भरपर्दो रिपोर्ट"
+     }
+    ]
+   },
+   {
+    "title": "कसले गराउने ?",
+    "tone": "gold",
+    "cols": 2,
+    "items": [
+     {
+      "icon": "heart",
+      "label": "असुरक्षित सम्पर्क भएमा"
+     },
+     {
+      "icon": "drop",
+      "label": "रगत आदान-प्रदान भएमा"
+     },
+     {
+      "icon": "doctor",
+      "label": "गर्भवती महिलाले"
+     },
+     {
+      "icon": "shield",
+      "label": "जोखिम लागेमा जोसुकैले"
+     }
+    ]
+   },
+   {
+    "kind": "strip",
+    "title": "थाहा राख्नुहोस्",
+    "items": [
+     {
+      "icon": "clock",
+      "label": "धेरैजसोमा सुरुमा लक्षण हुँदैन"
+     },
+     {
+      "icon": "shield",
+      "label": "उपचारले लामो जीवन सम्भव"
+     },
+     {
+      "icon": "check",
+      "label": "जाँच सरल र छिटो"
+     },
+     {
+      "icon": "stethoscope",
+      "label": "डाक्टरसँग सल्लाह लिनुहोस्"
      }
     ]
    }
   ],
-  "cta_ne": "आजै सम्पर्क गर्नुहोस्।",
+  "alert": {
+   "title": "याद राख्नुहोस्",
+   "items": [
+    {
+     "icon": "warning",
+     "label": "HIV छुवाछुत, सँगै खाना वा सँगै बस्दा सर्दैन"
+    }
+   ]
+  },
+  "band": {
+   "en": "Know Your Status. Live Confidently.",
+   "ne": "समयमै जाँच, स्वस्थ जीवन।"
+  },
   "source": "WHO · HIV fact sheet"
  },
  {
@@ -46,11 +104,11 @@
   "type": "myth_fact",
   "slug": "fatty-liver-myths",
   "icon": "liver",
-  "hero": {
-   "art": "work/art/scene-05.png"
+  "bleed": {
+   "art": "examples/bleed/pg-fatty.jpg"
   },
   "title_ne": "कलेजोमा [बोसो]",
-  "title_en": "Fatty Liver",
+  "title_en": "Fatty Liver · Myths & Facts",
   "subtitle_ne": "के साँचो, के भ्रम?",
   "panels": [
    {
@@ -60,11 +118,11 @@
     "items": [
      {
       "img": "examples/spots/scene-06.png",
-      "label": "रक्सी नपिउनेलाई बोसो लाग्दैन"
+      "label": "रक्सी नपिउनेलाई लाग्दैन"
      },
      {
-      "img": "examples/spots/scene-05.png",
-      "label": "कलेजो बिग्रिए सुरुमै दुख्छ"
+      "icon": "belly",
+      "label": "सुरुमै पेट दुख्छ"
      }
     ]
    },
@@ -75,33 +133,54 @@
     "items": [
      {
       "img": "examples/spots/scene-07.png",
-      "label": "मोटोपन र सुगर पनि मुख्य कारण"
+      "label": "मोटोपन र सुगर पनि कारण"
      },
      {
       "img": "examples/spots/scene-08.png",
       "label": "जाँचबाट मात्र थाहा हुन्छ"
      }
     ]
+   },
+   {
+    "kind": "strip",
+    "title": "कसले जाँच गराउने ?",
+    "items": [
+     {
+      "img": "examples/spots/scene-07.png",
+      "label": "तौल बढी भएमा"
+     },
+     {
+      "img": "examples/spots/scene-17.png",
+      "label": "सुगर वा कोलेस्ट्रोल"
+     },
+     {
+      "icon": "bp",
+      "label": "उच्च रक्तचाप"
+     },
+     {
+      "icon": "belly",
+      "label": "दाहिने पेट भारी"
+     },
+     {
+      "img": "examples/spots/scene-20.png",
+      "label": "पारिवारिक इतिहास"
+     }
+    ]
    }
   ],
   "alert": {
-   "title": "कहिले जाँच गराउने ?",
+   "title": "राम्रो खबर",
    "items": [
     {
-     "img": "examples/spots/scene-07.png",
-     "label": "तौल बढी भएमा"
-    },
-    {
-     "img": "examples/spots/scene-17.png",
-     "label": "सुगर वा कोलेस्ट्रोल भएमा"
-    },
-    {
-     "img": "examples/spots/scene-28.png",
-     "label": "दाहिने पेट भारी लागेमा"
+     "icon": "check",
+     "label": "सुरुमै थाहा पाए खानपान र तौल घटाएर कलेजो सुधार्न सकिन्छ"
     }
    ]
   },
-  "cta_ne": "परामर्शका लागि सम्पर्क गर्नुहोस्।",
+  "band": {
+   "en": "Healthy Liver, Better Life.",
+   "ne": "समयमै जाँच, स्वस्थ जीवन।"
+  },
   "source": "AASLD · MASLD (fatty liver) guidance"
  },
  {
@@ -109,47 +188,106 @@
   "client": "Kesar-Medispa",
   "date": "2026-12-01",
   "type": "did_you_know",
-  "slug": "winter-shower",
-  "icon": "shower",
-  "hero": {
-   "art": "work/art/scene-03.png"
+  "slug": "winter-dry-skin",
+  "icon": "face",
+  "bleed": {
+   "art": "examples/bleed/kesar-winter.jpg"
   },
-  "title_ne": "जाडोमा लामो तातो पानी छालाको [दुस्मन]",
-  "title_en": "Winter Showers",
-  "subtitle_ne": "नुहाउने समय ५–१० मिनेट मात्र राख्नुहोस्",
+  "title_ne": "जाडोमा छाला [सुख्खा], फुट्ने र चिलाउने?",
+  "title_en": "Winter Dry Skin",
+  "subtitle_ne": "कारण, लक्षण र घरमै गर्न सकिने उपाय",
   "panels": [
    {
-    "title": "किन ?",
+    "title": "किन हुन्छ ?",
     "tone": "blue",
     "cols": 2,
     "items": [
      {
+      "icon": "snow",
+      "label": "चिसो र सुख्खा मौसम"
+     },
+     {
       "img": "examples/spots/scene-09.png",
-      "label": "मन्तातो पानीले प्राकृतिक तेल जोगिन्छ"
+      "label": "धेरै तातो पानीले नुहाउने"
+     },
+     {
+      "icon": "thermo",
+      "label": "कोठाभित्रको हिटर"
      },
      {
       "img": "examples/spots/scene-10.png",
-      "label": "कडा साबुनले छाला सुख्खा बनाउँछ"
+      "label": "कडा साबुन र कस्मेटिक"
      }
     ]
    },
    {
-    "title": "के गर्ने ?",
-    "tone": "green",
+    "title": "देखिने लक्षण",
+    "tone": "gold",
     "cols": 2,
     "items": [
      {
-      "img": "examples/spots/scene-11.png",
-      "label": "नुहाएपछि तुरुन्तै moisturizer"
+      "img": "examples/swatch/scene-01.jpg",
+      "photo": true,
+      "label": "सुख्खा र पाप्रा उड्ने"
      },
      {
-      "img": "examples/spots/scene-12.png",
-      "label": "ओठलाई lip balm दिनमा पटक–पटक"
+      "img": "examples/swatch/scene-02.jpg",
+      "photo": true,
+      "label": "रातो र चिलाउने"
+     },
+     {
+      "img": "examples/swatch/scene-03.jpg",
+      "photo": true,
+      "label": "फुट्ने छाला"
+     },
+     {
+      "img": "examples/swatch/scene-06.jpg",
+      "photo": true,
+      "label": "ओठ फुट्ने"
+     }
+    ]
+   },
+   {
+    "kind": "strip",
+    "title": "५ सरल उपाय",
+    "items": [
+     {
+      "img": "examples/spots/scene-11.png",
+      "label": "नियमित moisturizer"
+     },
+     {
+      "icon": "thermo",
+      "label": "न्यानो पानी मात्र"
+     },
+     {
+      "img": "examples/spots/scene-10.png",
+      "label": "हल्का cleanser"
+     },
+     {
+      "icon": "wind",
+      "label": "चिसो हावाबाट जोगिने"
+     },
+     {
+      "img": "examples/spots/scene-15.png",
+      "label": "पर्याप्त पानी"
      }
     ]
    }
   ],
-  "cta_ne": "चिलाउने वा फुट्ने बढे dermatologist सँग परामर्श गर्नुहोस्।",
+  "alert": {
+   "title": "कहिले dermatologist कहाँ जाने ?",
+   "items": [
+    {
+     "icon": "warning",
+     "label": "लगातार चिलाउने, दुख्ने गरी फुट्ने वा रातो भई सुन्निने"
+    }
+   ]
+  },
+  "band": {
+   "en": "Keep Your Skin Hydrated. All Winter Long.",
+   "ne": "जाडोमा पनि छालाको उचित हेरचाह गरौं।"
+  },
+  "cta_ne": "आजै परामर्शका लागि सम्पर्क गर्नुहोस्।",
   "source": "American Academy of Dermatology (AAD)"
  },
  {
@@ -159,35 +297,95 @@
   "type": "tips",
   "slug": "winter-elderly",
   "icon": "heart",
-  "hero": {
-   "art": "work/art/scene-07.png"
+  "bleed": {
+   "art": "examples/bleed/ghc-elderly.jpg"
   },
   "title_ne": "जाडोमा [ज्येष्ठ नागरिक] को ख्याल",
-  "subtitle_ne": "घरमै गर्न सकिने चार कुरा",
+  "title_en": "Winter Care for Elders",
+  "subtitle_ne": "घरमै गर्न सकिने सजिला उपाय",
   "panels": [
    {
-    "kind": "list",
+    "title": "घरमा ध्यान दिने",
+    "tone": "blue",
+    "cols": 2,
     "items": [
      {
       "img": "examples/spots/scene-13.png",
-      "label": "बन्द कोठामा हिटर नबाल्नुहोस्, हावा आउजाउ गराउनुहोस्"
+      "label": "कोठामा हावा आउजाउ"
      },
      {
       "img": "examples/spots/scene-14.png",
-      "label": "न्यानो लुगा, विशेष गरी टाउको, हात र खुट्टा"
+      "label": "टाउको, हात, खुट्टा न्यानो"
      },
      {
       "img": "examples/spots/scene-15.png",
-      "label": "तिर्खा नलागे पनि पानी पिउनुहोस्"
+      "label": "तिर्खा नलागे पनि पानी"
      },
      {
+      "icon": "sleep",
+      "label": "पर्याप्त निद्रा"
+     }
+    ]
+   },
+   {
+    "title": "स्वास्थ्य जाँच",
+    "tone": "gold",
+    "cols": 2,
+    "items": [
+     {
       "img": "examples/spots/scene-16.png",
-      "label": "रक्तचाप वा सुगर भए नियमित जाँच गराउनुहोस्"
+      "label": "रक्तचाप नियमित"
+     },
+     {
+      "img": "examples/spots/scene-17.png",
+      "label": "सुगर जाँच"
+     },
+     {
+      "img": "examples/spots/scene-19.png",
+      "label": "मुटुको जाँच"
+     },
+     {
+      "img": "examples/spots/scene-21.png",
+      "label": "सन्तुलित खाना"
+     }
+    ]
+   },
+   {
+    "kind": "strip",
+    "title": "नगर्नुहोस्",
+    "items": [
+     {
+      "icon": "noSmoke",
+      "label": "बन्द कोठामा कोइला"
+     },
+     {
+      "icon": "thermo",
+      "label": "एकैचोटि चिसोमा निस्कने"
+     },
+     {
+      "icon": "cross",
+      "label": "औषधि आफैं रोक्ने"
+     },
+     {
+      "icon": "sit",
+      "label": "दिनभर नहल्लिने"
      }
     ]
    }
   ],
-  "cta_ne": "बुकिङका लागि सम्पर्क गर्नुहोस्।",
+  "alert": {
+   "title": "तुरुन्तै डाक्टर भेट्नुहोस्",
+   "items": [
+    {
+     "icon": "warning",
+     "label": "छाती दुख्ने, सास फेर्न गाह्रो वा टाउको दुखेर रिंगटा लागेमा"
+    }
+   ]
+  },
+  "band": {
+   "en": "Your Health, Our Priority.",
+   "ne": "तपाईंको स्वास्थ्य, हाम्रो प्राथमिकता।"
+  },
   "source": "WHO · cold weather and health"
  },
  {
@@ -197,36 +395,95 @@
   "type": "research",
   "slug": "lpa-once-in-life",
   "icon": "drop",
-  "hero": {
-   "art": "work/art/scene-06.png"
+  "bleed": {
+   "art": "examples/bleed/apl-lab.jpg"
   },
   "title_ne": "जीवनमा एकपटक [Lp(a)] जाँच",
   "title_en": "New ACC/AHA Guideline 2026",
   "subtitle_ne": "२०२६ को कोलेस्ट्रोल निर्देशिकाले सबै वयस्कलाई सिफारिस गरेको",
   "panels": [
    {
-    "kind": "list",
+    "title": "Lp(a) के हो ?",
+    "tone": "blue",
+    "cols": 2,
     "items": [
      {
       "img": "examples/spots/scene-17.png",
-      "label": "Lp(a) रगतमा हुने एक प्रकारको बोसो कण हो"
+      "label": "रगतमा हुने एक बोसो कण"
      },
      {
       "img": "examples/spots/scene-18.png",
-      "label": "धेरैजसो वंशाणुगत, सामान्य लिपिड जाँचमा पर्दैन"
+      "label": "धेरैजसो वंशाणुगत"
+     },
+     {
+      "img": "examples/spots/scene-08.png",
+      "label": "सामान्य लिपिडमा पर्दैन"
      },
      {
       "img": "examples/spots/scene-19.png",
-      "label": "परिवारमा सानै उमेरमा मुटुरोग भए झन् महत्त्वपूर्ण"
+      "label": "मुटुरोगको जोखिम बढाउँछ"
+     }
+    ]
+   },
+   {
+    "title": "कसले गराउने ?",
+    "tone": "gold",
+    "cols": 2,
+    "items": [
+     {
+      "icon": "heart",
+      "label": "परिवारमा सानै उमेरमा मुटुरोग"
+     },
+     {
+      "icon": "drop",
+      "label": "कोलेस्ट्रोल उच्च भएमा"
+     },
+     {
+      "icon": "bp",
+      "label": "उच्च रक्तचाप वा सुगर"
+     },
+     {
+      "icon": "doctor",
+      "label": "डाक्टरले सिफारिस गरेमा"
+     }
+    ]
+   },
+   {
+    "kind": "strip",
+    "title": "जाँचबारे",
+    "items": [
+     {
+      "img": "examples/spots/scene-08.png",
+      "label": "सानो रगत नमुना"
+     },
+     {
+      "icon": "clock",
+      "label": "जीवनमा एकपटक"
+     },
+     {
+      "img": "examples/spots/scene-32.png",
+      "label": "छिटो रिपोर्ट"
      },
      {
       "img": "examples/spots/scene-20.png",
-      "label": "कुन जाँच चाहिन्छ, डाक्टरसँग सल्लाह लिनुहोस्"
+      "label": "डाक्टरसँग सल्लाह"
      }
     ]
    }
   ],
-  "cta_ne": "आजै सम्पर्क गर्नुहोस्।",
+  "alert": {
+   "title": "याद राख्नुहोस्",
+   "items": [
+    {
+     "icon": "warning",
+     "label": "नतिजा जे आए पनि उपचार डाक्टरको सल्लाहमा मात्र"
+    }
+   ]
+  },
+  "band": {
+   "en": "Quality Diagnostics. Better Health.",
+   "ne": "समयमै जाँच, स्वस्थ जीवन।"
+  },
   "source": "2026 ACC/AHA Dyslipidemia Guideline"
  },
  {
@@ -236,36 +493,95 @@
   "type": "research",
   "slug": "who-child-obesity-guideline",
   "icon": "scale",
-  "hero": {
-   "art": "work/art/scene-10.png"
+  "bleed": {
+   "art": "examples/bleed/ghc-family.jpg"
   },
   "title_ne": "बालबालिकाको [मोटोपना]",
   "title_en": "WHO guideline, October 2026",
   "subtitle_ne": "सन् १९९० देखि ५–१९ वर्षकामा मोटोपना २% बाट ८% पुग्यो",
   "panels": [
    {
-    "kind": "list",
+    "title": "पहिलो उपाय",
+    "tone": "green",
+    "cols": 2,
     "items": [
      {
       "img": "examples/spots/scene-21.png",
-      "label": "पहिलो उपाय: सन्तुलित खाना र बानी सुधार"
+      "label": "सन्तुलित खाना"
      },
      {
       "img": "examples/spots/scene-22.png",
-      "label": "परिवार सँगै बदलिँदा बच्चालाई सजिलो हुन्छ"
+      "label": "दैनिक खेलकुद"
      },
      {
+      "img": "examples/spots/scene-24.png",
+      "label": "फलफूल र तरकारी"
+     },
+     {
+      "icon": "sleep",
+      "label": "नियमित निद्रा"
+     }
+    ]
+   },
+   {
+    "title": "घटाउने",
+    "tone": "red",
+    "cols": 2,
+    "items": [
+     {
       "img": "examples/spots/scene-23.png",
-      "label": "मोबाइलका कार्यक्रम अभिभावकको निगरानीमा मात्र"
+      "label": "स्क्रिनको समय"
+     },
+     {
+      "icon": "burger",
+      "label": "फास्टफुड"
+     },
+     {
+      "icon": "bottle",
+      "label": "चिनीयुक्त पेय"
+     },
+     {
+      "icon": "sit",
+      "label": "दिनभर बस्ने बानी"
+     }
+    ]
+   },
+   {
+    "kind": "strip",
+    "title": "अभिभावकका लागि",
+    "items": [
+     {
+      "icon": "heart",
+      "label": "परिवार सँगै बदलिने"
+     },
+     {
+      "icon": "noPhone",
+      "label": "विज्ञापन निगरानीमा"
      },
      {
       "img": "examples/spots/scene-07.png",
-      "label": "तौलको चिन्ता भए डाक्टरसँग जाँच गराउनुहोस्"
+      "label": "तौल नियमित हेर्ने"
+     },
+     {
+      "img": "examples/spots/scene-20.png",
+      "label": "डाक्टरसँग सल्लाह"
      }
     ]
    }
   ],
-  "cta_ne": "बुकिङका लागि सम्पर्क गर्नुहोस्।",
+  "alert": {
+   "title": "ध्यान दिनुहोस्",
+   "items": [
+    {
+     "icon": "warning",
+     "label": "बच्चालाई कडा डाइट नगराउनुहोस्, डाक्टरको सल्लाहमा मात्र"
+    }
+   ]
+  },
+  "band": {
+   "en": "Your Health, Our Priority.",
+   "ne": "तपाईंको स्वास्थ्य, हाम्रो प्राथमिकता।"
+  },
   "source": "WHO guideline, October 2026"
  },
  {
@@ -275,12 +591,12 @@
   "type": "research",
   "slug": "sunscreen-price-study",
   "icon": "sun",
-  "hero": {
-   "art": "work/art/scene-13.png"
+  "bleed": {
+   "art": "examples/bleed/kesar-spf.jpg"
   },
   "title_ne": "महँगो होइन, [नियमित] sunscreen ले जोगाउँछ",
   "title_en": "JAMA Dermatology 2026",
-  "subtitle_ne": "उस्तै SPF को मूल्यमा १७ गुणासम्म फरक",
+  "subtitle_ne": "उस्तै SPF को मूल्यमा १७ गुणासम्म फरक पाइयो",
   "panels": [
    {
     "title": "कसरी छान्ने ?",
@@ -294,12 +610,20 @@
      {
       "img": "examples/spots/scene-02.png",
       "label": "जाडोमा पनि हरेक दिन"
+     },
+     {
+      "icon": "clock",
+      "label": "बाहिर जानु २० मिनेट अघि"
+     },
+     {
+      "img": "examples/spots/scene-11.png",
+      "label": "मुख, घाँटी र हात सबै"
      }
     ]
    },
    {
     "title": "थप सुरक्षा",
-    "tone": "green",
+    "tone": "gold",
     "cols": 2,
     "items": [
      {
@@ -307,17 +631,57 @@
       "label": "टोपी र लामो बाहुला"
      },
      {
+      "icon": "shield",
+      "label": "बिहान १०–३ घाम छल्ने"
+     },
+     {
       "img": "examples/spots/scene-04.png",
       "label": "दाग बढे परामर्श"
+     },
+     {
+      "img": "examples/swatch/scene-05.jpg",
+      "photo": true,
+      "label": "नियमितताले फरक पार्छ"
+     }
+    ]
+   },
+   {
+    "kind": "strip",
+    "title": "भ्रम हटाऔं",
+    "items": [
+     {
+      "icon": "cross",
+      "label": "महँगो भए मात्र राम्रो"
+     },
+     {
+      "icon": "cross",
+      "label": "जाडोमा चाहिँदैन"
+     },
+     {
+      "icon": "cross",
+      "label": "कालो छालालाई चाहिँदैन"
+     },
+     {
+      "icon": "check",
+      "label": "नियमितता नै मुख्य"
      }
     ]
    }
   ],
-  "cta_ne": "आजै परामर्शका लागि सम्पर्क गर्नुहोस्।",
-  "source": "JAMA Dermatology 2026 · AAD",
-  "spot": {
-   "art": "work/spots/scene-02.png"
-  }
+  "alert": {
+   "title": "कहिले dermatologist कहाँ जाने ?",
+   "items": [
+    {
+     "icon": "warning",
+     "label": "नयाँ दाग, कोठी फेरिएमा वा नघटेको रातोपन देखिएमा"
+    }
+   ]
+  },
+  "band": {
+   "en": "Protect Today. Glow Tomorrow.",
+   "ne": "आफ्नो छालाको उचित हेरचाह गरौं।"
+  },
+  "source": "JAMA Dermatology 2026 · AAD"
  },
  {
   "_id": "0ff42384-d63f-45e1-b809-5ff3c7a370d5",
@@ -326,15 +690,17 @@
   "type": "research",
   "slug": "colorectal-screening-45",
   "icon": "colon",
-  "hero": {
-   "art": "work/art/scene-12.png"
+  "bleed": {
+   "art": "examples/bleed/pg-doctor.jpg"
   },
   "title_ne": "४५ वर्ष पुगेपछि [आन्द्राको] क्यान्सर जाँच",
   "title_en": "American Cancer Society 2026",
   "subtitle_ne": "लक्षण नभए पनि नियमित जाँच गर्नुपर्छ",
   "panels": [
    {
-    "kind": "list",
+    "title": "कुन जाँच ?",
+    "tone": "blue",
+    "cols": 2,
     "items": [
      {
       "img": "examples/spots/scene-25.png",
@@ -342,33 +708,77 @@
      },
      {
       "img": "examples/spots/scene-26.png",
-      "label": "वा कोलोनोस्कोपी १० वर्षमा एकपटक"
+      "label": "कोलोनोस्कोपी १० वर्षमा"
+     },
+     {
+      "img": "examples/spots/scene-27.png",
+      "label": "पोजिटिभ आए कोलोनोस्कोपी"
      },
      {
       "img": "examples/spots/scene-20.png",
-      "label": "परिवारमा क्यान्सर भए चाँडै सल्लाह"
+      "label": "डाक्टरसँग छनोट"
+     }
+    ]
+   },
+   {
+    "title": "ढिला नगर्नुहोस्",
+    "tone": "red",
+    "cols": 2,
+    "items": [
+     {
+      "img": "examples/spots/scene-28.png",
+      "label": "दिसामा रगत"
+     },
+     {
+      "icon": "toilet",
+      "label": "दिसाको बानी फेरिए"
+     },
+     {
+      "img": "examples/spots/scene-07.png",
+      "label": "कारणबिनै तौल घट्ने"
+     },
+     {
+      "icon": "belly",
+      "label": "लगातार पेट दुख्ने"
+     }
+    ]
+   },
+   {
+    "kind": "strip",
+    "title": "जोखिम घटाउने",
+    "items": [
+     {
+      "img": "examples/spots/scene-24.png",
+      "label": "फाइबरयुक्त खाना"
+     },
+     {
+      "img": "examples/spots/scene-22.png",
+      "label": "नियमित व्यायाम"
+     },
+     {
+      "icon": "noSmoke",
+      "label": "धूम्रपान त्याग"
+     },
+     {
+      "icon": "bottle",
+      "label": "रक्सी कम"
      }
     ]
    }
   ],
   "alert": {
-   "title": "ढिला नगर्नुहोस्",
+   "title": "परिवारमा इतिहास भए",
    "items": [
     {
-     "img": "examples/spots/scene-28.png",
-     "label": "दिसामा रगत"
-    },
-    {
-     "img": "examples/spots/scene-27.png",
-     "label": "दिसाको बानी फेरिए"
-    },
-    {
-     "img": "examples/spots/scene-07.png",
-     "label": "तौल घटे"
+     "icon": "warning",
+     "label": "४५ भन्दा अगाडि नै डाक्टरसँग सल्लाह गर्नुहोस्"
     }
    ]
   },
-  "cta_ne": "परामर्शका लागि सम्पर्क गर्नुहोस्।",
+  "band": {
+   "en": "Early Check, Healthy Life.",
+   "ne": "समयमै जाँच, स्वस्थ जीवन।"
+  },
   "source": "American Cancer Society, CA Cancer J Clin 2026"
  }
 ]

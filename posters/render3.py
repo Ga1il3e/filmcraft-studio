@@ -269,6 +269,10 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
    the body starts below the picture, the way the clinics lay it out */
 .hasbleed .head{{display:block;min-height:{int(h*0.365)-52}px}}
 .hasbleed .title{{max-width:{int(w*0.44)}px;margin:0;text-align:left}}
+.bleed-left .title{{margin-left:auto;text-align:right}}
+.bleed-left .brandrow{{justify-content:flex-end}}
+.bleed-left .rule{{margin-left:auto}}
+.bleed-left .head{{text-align:right}}
 .hasbleed .title h1{{font-size:56px}}
 .hasbleed .title.latin h1{{font-size:50px}}
 .hasbleed .brandrow{{margin-bottom:{int(h*0.035)}px}}
@@ -436,7 +440,7 @@ def page(b, theme, t, size, base: Path):
     return f"""<!doctype html><html lang="ne"><head><meta charset="utf-8">
 <style>{FONTS}{css(t, w, h, story)}</style></head><body>
 {wash(t.get("wash","grid"), t, w, h)}
-<div class="page{' hasbleed' if bleed else ''}">{pics}<div class="fit" id="fit">{head}
+<div class="page{(' hasbleed bleed-' + ('left' if t.get('hero_side')=='left' else 'right')) if bleed else ''}">{pics}<div class="fit" id="fit">{head}
 <div class="body">{''.join(body)}</div></div>{foot}</div>
 <script>
  (function(){{
