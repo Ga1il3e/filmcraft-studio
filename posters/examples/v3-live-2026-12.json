@@ -43,19 +43,23 @@
     "items": [
      {
       "icon": "heart",
-      "label": "असुरक्षित सम्पर्क भएमा"
+      "label": "असुरक्षित सम्पर्क भएमा",
+      "img": "examples/spots/scene-19.png"
      },
      {
       "icon": "drop",
-      "label": "रगत आदान-प्रदान भएमा"
+      "label": "रगत आदान-प्रदान भएमा",
+      "img": "examples/spots/x-blooddrop.png"
      },
      {
       "icon": "doctor",
-      "label": "गर्भवती महिलाले"
+      "label": "गर्भवती महिलाले",
+      "img": "examples/spots/scene-20.png"
      },
      {
       "icon": "shield",
-      "label": "जोखिम लागेमा जोसुकैले"
+      "label": "जोखिम लागेमा जोसुकैले",
+      "img": "examples/spots/x-shield.png"
      }
     ]
    },
@@ -65,19 +69,23 @@
     "items": [
      {
       "icon": "clock",
-      "label": "धेरैजसोमा सुरुमा लक्षण हुँदैन"
+      "label": "धेरैजसोमा सुरुमा लक्षण हुँदैन",
+      "img": "examples/spots/x-clock.png"
      },
      {
       "icon": "shield",
-      "label": "उपचारले लामो जीवन सम्भव"
+      "label": "उपचारले लामो जीवन सम्भव",
+      "img": "examples/spots/x-shield.png"
      },
      {
       "icon": "check",
-      "label": "जाँच सरल र छिटो"
+      "label": "जाँच सरल र छिटो",
+      "img": "examples/spots/x-check.png"
      },
      {
       "icon": "stethoscope",
-      "label": "डाक्टरसँग सल्लाह लिनुहोस्"
+      "label": "डाक्टरसँग सल्लाह लिनुहोस्",
+      "img": "examples/spots/scene-20.png"
      }
     ]
    }
@@ -87,7 +95,8 @@
    "items": [
     {
      "icon": "warning",
-     "label": "HIV छुवाछुत, सँगै खाना वा सँगै बस्दा सर्दैन"
+     "label": "HIV छुवाछुत, सँगै खाना वा सँगै बस्दा सर्दैन",
+     "img": "examples/spots/scene-28.png"
     }
    ]
   },
@@ -122,7 +131,8 @@
      },
      {
       "icon": "belly",
-      "label": "सुरुमै पेट दुख्छ"
+      "label": "सुरुमै पेट दुख्छ",
+      "img": "examples/spots/x-stomach.png"
      }
     ]
    },
@@ -155,11 +165,13 @@
      },
      {
       "icon": "bp",
-      "label": "उच्च रक्तचाप"
+      "label": "उच्च रक्तचाप",
+      "img": "examples/spots/scene-16.png"
      },
      {
       "icon": "belly",
-      "label": "दाहिने पेट भारी"
+      "label": "दाहिने पेट भारी",
+      "img": "examples/spots/x-stomach.png"
      },
      {
       "img": "examples/spots/scene-20.png",
@@ -173,7 +185,8 @@
    "items": [
     {
      "icon": "check",
-     "label": "सुरुमै थाहा पाए खानपान र तौल घटाएर कलेजो सुधार्न सकिन्छ"
+     "label": "सुरुमै थाहा पाए खानपान र तौल घटाएर कलेजो सुधार्न सकिन्छ",
+     "img": "examples/spots/x-check.png"
     }
    ]
   },
@@ -204,7 +217,8 @@
     "items": [
      {
       "icon": "snow",
-      "label": "चिसो र सुख्खा मौसम"
+      "label": "चिसो र सुख्खा मौसम",
+      "img": "examples/spots/x-snow.png"
      },
      {
       "img": "examples/spots/scene-09.png",
@@ -212,7 +226,8 @@
      },
      {
       "icon": "thermo",
-      "label": "कोठाभित्रको हिटर"
+      "label": "कोठाभित्रको हिटर",
+      "img": "examples/spots/x-thermo.png"
      },
      {
       "img": "examples/spots/scene-10.png",
@@ -257,7 +272,8 @@
      },
      {
       "icon": "thermo",
-      "label": "न्यानो पानी मात्र"
+      "label": "न्यानो पानी मात्र",
+      "img": "examples/spots/x-thermo.png"
      },
      {
       "img": "examples/spots/scene-10.png",
@@ -265,7 +281,8 @@
      },
      {
       "icon": "wind",
-      "label": "चिसो हावाबाट जोगिने"
+      "label": "चिसो हावाबाट जोगिने",
+      "img": "examples/spots/x-wind.png"
      },
      {
       "img": "examples/spots/scene-15.png",
@@ -279,7 +296,8 @@
    "items": [
     {
      "icon": "warning",
-     "label": "लगातार चिलाउने, दुख्ने गरी फुट्ने वा रातो भई सुन्निने"
+     "label": "लगातार चिलाउने, दुख्ने गरी फुट्ने वा रातो भई सुन्निने",
+     "img": "examples/spots/scene-28.png"
     }
    ]
   },
@@ -323,7 +341,8 @@
      },
      {
       "icon": "sleep",
-      "label": "पर्याप्त निद्रा"
+      "label": "पर्याप्त निद्रा",
+      "img": "examples/spots/x-sleep.png"
      }
     ]
    },
@@ -356,19 +375,23 @@
     "items": [
      {
       "icon": "noSmoke",
-      "label": "बन्द कोठामा कोइला"
+      "label": "बन्द कोठामा कोइला",
+      "img": "examples/spots/x-noSmoke.png"
      },
      {
       "icon": "thermo",
-      "label": "एकैचोटि चिसोमा निस्कने"
+      "label": "एकैचोटि चिसोमा निस्कने",
+      "img": "examples/spots/x-thermo.png"
      },
      {
       "icon": "cross",
-      "label": "औषधि आफैं रोक्ने"
+      "label": "औषधि आफैं रोक्ने",
+      "img": "examples/spots/x-cross.png"
      },
      {
       "icon": "sit",
-      "label": "दिनभर नहल्लिने"
+      "label": "दिनभर नहल्लिने",
+      "img": "examples/spots/x-sofa.png"
      }
     ]
    }
@@ -378,7 +401,8 @@
    "items": [
     {
      "icon": "warning",
-     "label": "छाती दुख्ने, सास फेर्न गाह्रो वा टाउको दुखेर रिंगटा लागेमा"
+     "label": "छाती दुख्ने, सास फेर्न गाह्रो वा टाउको दुखेर रिंगटा लागेमा",
+     "img": "examples/spots/scene-28.png"
     }
    ]
   },
@@ -432,19 +456,23 @@
     "items": [
      {
       "icon": "heart",
-      "label": "परिवारमा सानै उमेरमा मुटुरोग"
+      "label": "परिवारमा सानै उमेरमा मुटुरोग",
+      "img": "examples/spots/scene-19.png"
      },
      {
       "icon": "drop",
-      "label": "कोलेस्ट्रोल उच्च भएमा"
+      "label": "कोलेस्ट्रोल उच्च भएमा",
+      "img": "examples/spots/x-blooddrop.png"
      },
      {
       "icon": "bp",
-      "label": "उच्च रक्तचाप वा सुगर"
+      "label": "उच्च रक्तचाप वा सुगर",
+      "img": "examples/spots/scene-16.png"
      },
      {
       "icon": "doctor",
-      "label": "डाक्टरले सिफारिस गरेमा"
+      "label": "डाक्टरले सिफारिस गरेमा",
+      "img": "examples/spots/scene-20.png"
      }
     ]
    },
@@ -458,7 +486,8 @@
      },
      {
       "icon": "clock",
-      "label": "जीवनमा एकपटक"
+      "label": "जीवनमा एकपटक",
+      "img": "examples/spots/x-clock.png"
      },
      {
       "img": "examples/spots/scene-32.png",
@@ -476,7 +505,8 @@
    "items": [
     {
      "icon": "warning",
-     "label": "नतिजा जे आए पनि उपचार डाक्टरको सल्लाहमा मात्र"
+     "label": "नतिजा जे आए पनि उपचार डाक्टरको सल्लाहमा मात्र",
+     "img": "examples/spots/scene-28.png"
     }
    ]
   },
@@ -519,7 +549,8 @@
      },
      {
       "icon": "sleep",
-      "label": "नियमित निद्रा"
+      "label": "नियमित निद्रा",
+      "img": "examples/spots/x-sleep.png"
      }
     ]
    },
@@ -534,15 +565,18 @@
      },
      {
       "icon": "burger",
-      "label": "फास्टफुड"
+      "label": "फास्टफुड",
+      "img": "examples/spots/x-burger.png"
      },
      {
       "icon": "bottle",
-      "label": "चिनीयुक्त पेय"
+      "label": "चिनीयुक्त पेय",
+      "img": "examples/spots/x-soda.png"
      },
      {
       "icon": "sit",
-      "label": "दिनभर बस्ने बानी"
+      "label": "दिनभर बस्ने बानी",
+      "img": "examples/spots/x-sofa.png"
      }
     ]
    },
@@ -552,11 +586,13 @@
     "items": [
      {
       "icon": "heart",
-      "label": "परिवार सँगै बदलिने"
+      "label": "परिवार सँगै बदलिने",
+      "img": "examples/spots/scene-19.png"
      },
      {
       "icon": "noPhone",
-      "label": "विज्ञापन निगरानीमा"
+      "label": "विज्ञापन निगरानीमा",
+      "img": "examples/spots/x-noPhone.png"
      },
      {
       "img": "examples/spots/scene-07.png",
@@ -574,7 +610,8 @@
    "items": [
     {
      "icon": "warning",
-     "label": "बच्चालाई कडा डाइट नगराउनुहोस्, डाक्टरको सल्लाहमा मात्र"
+     "label": "बच्चालाई कडा डाइट नगराउनुहोस्, डाक्टरको सल्लाहमा मात्र",
+     "img": "examples/spots/scene-28.png"
     }
    ]
   },
@@ -613,7 +650,8 @@
      },
      {
       "icon": "clock",
-      "label": "बाहिर जानु २० मिनेट अघि"
+      "label": "बाहिर जानु २० मिनेट अघि",
+      "img": "examples/spots/x-clock.png"
      },
      {
       "img": "examples/spots/scene-11.png",
@@ -632,7 +670,8 @@
      },
      {
       "icon": "shield",
-      "label": "बिहान १०–३ घाम छल्ने"
+      "label": "बिहान १०–३ घाम छल्ने",
+      "img": "examples/spots/x-shield.png"
      },
      {
       "img": "examples/spots/scene-04.png",
@@ -651,19 +690,23 @@
     "items": [
      {
       "icon": "cross",
-      "label": "महँगो भए मात्र राम्रो"
+      "label": "महँगो भए मात्र राम्रो",
+      "img": "examples/spots/x-cross.png"
      },
      {
       "icon": "cross",
-      "label": "जाडोमा चाहिँदैन"
+      "label": "जाडोमा चाहिँदैन",
+      "img": "examples/spots/x-cross.png"
      },
      {
       "icon": "cross",
-      "label": "कालो छालालाई चाहिँदैन"
+      "label": "कालो छालालाई चाहिँदैन",
+      "img": "examples/spots/x-cross.png"
      },
      {
       "icon": "check",
-      "label": "नियमितता नै मुख्य"
+      "label": "नियमितता नै मुख्य",
+      "img": "examples/spots/x-check.png"
      }
     ]
    }
@@ -673,7 +716,8 @@
    "items": [
     {
      "icon": "warning",
-     "label": "नयाँ दाग, कोठी फेरिएमा वा नघटेको रातोपन देखिएमा"
+     "label": "नयाँ दाग, कोठी फेरिएमा वा नघटेको रातोपन देखिएमा",
+     "img": "examples/spots/scene-28.png"
     }
    ]
   },
@@ -731,7 +775,8 @@
      },
      {
       "icon": "toilet",
-      "label": "दिसाको बानी फेरिए"
+      "label": "दिसाको बानी फेरिए",
+      "img": "examples/spots/x-toilet.png"
      },
      {
       "img": "examples/spots/scene-07.png",
@@ -739,7 +784,8 @@
      },
      {
       "icon": "belly",
-      "label": "लगातार पेट दुख्ने"
+      "label": "लगातार पेट दुख्ने",
+      "img": "examples/spots/x-stomach.png"
      }
     ]
    },
@@ -757,11 +803,13 @@
      },
      {
       "icon": "noSmoke",
-      "label": "धूम्रपान त्याग"
+      "label": "धूम्रपान त्याग",
+      "img": "examples/spots/x-noSmoke.png"
      },
      {
       "icon": "bottle",
-      "label": "रक्सी कम"
+      "label": "रक्सी कम",
+      "img": "examples/spots/x-soda.png"
      }
     ]
    }
@@ -771,7 +819,8 @@
    "items": [
     {
      "icon": "warning",
-     "label": "४५ भन्दा अगाडि नै डाक्टरसँग सल्लाह गर्नुहोस्"
+     "label": "४५ भन्दा अगाडि नै डाक्टरसँग सल्लाह गर्नुहोस्",
+     "img": "examples/spots/scene-28.png"
     }
    ]
   },

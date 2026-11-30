@@ -17,6 +17,12 @@ a template. Theirs do four things that matter more than anything else in this fi
    Set `bleed: {art: "..."}` and the words move to the left column automatically.
 2. **Panel cells hold photographs of the actual thing** — flaky skin, redness,
    cracked skin — filling the cell edge to edge. Mark the item `"photo": true`.
+   **Never mix a rendered object and a line icon inside one panel.** A thin
+   outline next to a glossy 3D render looks like a missing asset, and that one
+   inconsistency undoes the whole poster. Either every cell in the panel has an
+   `img`, or none does. `posters/examples/spots/` now covers the abstract ideas
+   too — tick, cross, shield, clock, sleep, no-smoking, cold wind, snowflake —
+   so there is rarely a reason to fall back to an icon.
 3. **Density.** Theirs carry twelve to fifteen items across three bands: causes,
    signs, a wide tips strip, and one "when to see a doctor" line. Four cells and a
    lot of white space reads as unfinished, whatever the art is.
