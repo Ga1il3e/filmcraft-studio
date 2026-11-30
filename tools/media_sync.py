@@ -180,26 +180,32 @@ def main():
 
     n = 0
     # posters and video thumbnails staged in _assets\upload
+    # One unreadable or half-written file must not end the run: the sync is
+    # unattended and the rest of the queue still has to go up.
     for f in sorted(up.glob("*")):
         if not f.is_file(): continue
-        m = re.match(r"poster_([0-9a-f-]{36})_(feed|story)\.png$", f.name, re.I)
-        if m:
-            pid, size = m.group(1), m.group(2)
-            url = db.upload(f, f"posters/{pid}-{size}.png")
-            db.patch("posters", pid, {f"{size}_url": url}); retire(f, assets); n += 1
-            print(f"poster {pid[:8]} {size}"); continue
-        m = re.match(r"prev_([0-9a-f-]{36})\.mp4$", f.name, re.I)
-        if m:
-            vid = m.group(1)
-            url = db.upload(f, f"previews/{vid}.mp4")
-            db.patch("videos", vid, {"preview_url": url}); retire(f, assets); n += 1
-            print(f"preview {vid[:8]} ({f.stat().st_size//1_000_000} MB)"); continue
-        m = re.match(r"thumb_([0-9a-f-]{36})\.jpg$", f.name, re.I)
-        if m:
-            vid = m.group(1)
-            url = db.upload(f, f"thumbs/{vid}.jpg")
-            db.patch("videos", vid, {"thumb_url": url}); retire(f, assets); n += 1
-            print(f"thumbnail {vid[:8]}"); continue
+        try:
+            mb = f.stat().st_size // 1_000_000   # read before retire() moves it
+            m = re.match(r"poster_([0-9a-f-]{36})_(feed|story)\.png$", f.name, re.I)
+            if m:
+                pid, size = m.group(1), m.group(2)
+                url = db.upload(f, f"posters/{pid}-{size}.png")
+                db.patch("posters", pid, {f"{size}_url": url}); retire(f, assets); n += 1
+                print(f"poster {pid[:8]} {size}"); continue
+            m = re.match(r"prev_([0-9a-f-]{36})\.mp4$", f.name, re.I)
+            if m:
+                vid = m.group(1)
+                url = db.upload(f, f"previews/{vid}.mp4")
+                db.patch("videos", vid, {"preview_url": url}); retire(f, assets); n += 1
+                print(f"preview {vid[:8]} ({mb} MB)"); continue
+            m = re.match(r"thumb_([0-9a-f-]{36})\.jpg$", f.name, re.I)
+            if m:
+                vid = m.group(1)
+                url = db.upload(f, f"thumbs/{vid}.jpg")
+                db.patch("videos", vid, {"thumb_url": url}); retire(f, assets); n += 1
+                print(f"thumbnail {vid[:8]}"); continue
+        except Exception as e:
+            print(f"  skipped {f.name}: {type(e).__name__}: {e}"); continue
 
     # AI assets the worker staged while Drive was not mounted
     for f in sorted(assets.glob("*/Assets/*")):
@@ -211,9 +217,12 @@ def main():
         except RuntimeError as e:
             print(" ", e); continue
         if not rows or rows[0].get("result_url"): continue
-        url = db.upload(f, f"assets/{f.name}")
-        db.patch("asset_jobs", jid, {"result_url": url}); n += 1
-        print(f"asset {jid[:8]}")
+        try:
+            url = db.upload(f, f"assets/{f.name}")
+            db.patch("asset_jobs", jid, {"result_url": url}); n += 1
+            print(f"asset {jid[:8]}")
+        except Exception as e:
+            print(f"  skipped asset {jid[:8]}: {type(e).__name__}: {e}")
 
     # posters sitting in the Drive library (once Drive for desktop is mirrored)
     drive = env.get("FILMCRAFT_DRIVE")
@@ -234,11 +243,17 @@ def main():
             hit = by_name.get(f.name)
             if not hit: continue
             pid, size = hit
-            url = db.upload(f, f"posters/{pid}-{size}.png")
-            db.patch("posters", pid, {f"{size}_url": url}); n += 1
-            print(f"poster {pid[:8]} {size} (from Drive)")
+            try:
+                url = db.upload(f, f"posters/{pid}-{size}.png")
+                db.patch("posters", pid, {f"{size}_url": url}); n += 1
+                print(f"poster {pid[:8]} {size} (from Drive)")
+            except Exception as e:
+                print(f"  skipped {f.name}: {type(e).__name__}: {e}")
 
-    n += drain_inbox(db)
+    try:
+        n += drain_inbox(db)
+    except Exception as e:
+        print(f"  relay table not drained: {type(e).__name__}: {e}")
     print(f"media: {n} file(s) uploaded" if n else "media: nothing new to upload")
 
 
