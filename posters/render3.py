@@ -243,8 +243,14 @@ html,body{{width:{w}px;height:{h}px}}
 body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
   background:linear-gradient(170deg,{g1} 0%,{g2} 55%,{g3} 100%);overflow:hidden;position:relative}}
 .wash{{position:absolute;inset:0;width:100%;height:100%}}
-.page{{position:absolute;inset:0;display:flex;flex-direction:column;padding:{44*base:.0f}px {40*base:.0f}px 0}}
-.fit{{transform-origin:top center}}
+.page{{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;
+  padding:{44*base:.0f}px {40*base:.0f}px 0}}
+/* The address and the phone number are the only part of a poster that a
+   reader has to act on, so they can never be the part that falls off. The
+   footer is immovable and the body yields: if a brief overruns even at the
+   legibility floor, the body is clipped and the renderer says so, rather than
+   quietly shipping a poster with no way to contact the clinic. */
+.fit{{transform-origin:top center;flex:0 1 auto;min-height:0}}
 
 /* header */
 .head{{display:flex;align-items:flex-start;gap:20px;position:relative;z-index:3}}
@@ -276,12 +282,17 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .bleed.right{{right:0;border-bottom-left-radius:{int(w*0.22)}px}}
 .bleed.left{{left:0;border-bottom-right-radius:{int(w*0.22)}px}}
 .bleed img{{width:100%;height:100%;object-fit:cover;object-position:center 22%}}
+.bleed.cut{{height:{int(h*0.42)}px;overflow:visible;border-radius:0}}
+.bleed.cut img{{width:100%;height:100%;object-fit:contain;object-position:bottom center;
+  filter:drop-shadow(0 26px 30px rgba(10,30,70,.20))}}
+.bleed.cut::after{{display:none}}
 .bleed::after{{content:"";position:absolute;inset:0;
   background:linear-gradient(to left,rgba(255,255,255,0) 38%,{t['bg'][1]}cc 80%,{t['bg'][1]} 100%)}}
 .bleed.left::after{{background:linear-gradient(to right,rgba(255,255,255,0) 38%,{t['bg'][1]}cc 80%,{t['bg'][1]} 100%)}}
 /* with a photo bleeding into the top right, the words take the left column and
    the body starts below the picture, the way the clinics lay it out */
 .hasbleed .head{{display:block;min-height:{BLEED_H - 52}px}}
+.bleedcut .head{{min-height:{int(h*0.355)}px}}
 .hasbleed .title{{max-width:{COL}px;margin:0;text-align:left}}
 .hasbleed .brandrow{{max-width:{COL}px}}
 .hasbleed .title .en,.hasbleed .title .sub{{max-width:{COL}px}}
@@ -374,7 +385,7 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .src{{font-size:24px;color:{t['ink2']};opacity:.85;margin-top:2px}}
 
 /* foot */
-.foot{{margin:auto -40px 0;position:relative;z-index:3}}
+.foot{{margin:auto -40px 0;position:relative;z-index:3;flex:0 0 auto}}
 .footbar{{background:linear-gradient(90deg,{t['footer'][0]},{t['footer'][1]});color:{t['footer_ink']};
   display:flex;align-items:center;justify-content:center;gap:12px 30px;padding:14px 26px;flex-wrap:wrap}}
 .footbar span{{display:flex;align-items:center;gap:10px;font-size:30px;font-weight:600;white-space:nowrap}}
@@ -411,7 +422,8 @@ def page(b, theme, t, size, base: Path):
     bleed = art_src((b.get("bleed") or {}).get("art"), base) if isinstance(b.get("bleed"), dict) else art_src(b.get("bleed"), base)
     if bleed:
         side = "right" if t.get("hero_side") != "left" else "left"
-        pics = f'<div class="bleed {side}"><img src="{bleed}" alt=""/></div>'
+        cut = " cut" if (isinstance(b.get("bleed"), dict) and b["bleed"].get("cut")) or b.get("bleed_cut") else ""
+        pics = f'<div class="bleed {side}{cut}"><img src="{bleed}" alt=""/></div>'
     elif hero or spot:
         a = f'<div class="hero"><img src="{hero}" alt=""/></div>' if hero else ""
         c = f'<div class="hero spot"><img src="{spot}" alt=""/></div>' if spot else ""
@@ -457,7 +469,7 @@ def page(b, theme, t, size, base: Path):
     return f"""<!doctype html><html lang="ne"><head><meta charset="utf-8">
 <style>{FONTS}{css(t, w, h, story)}</style></head><body>
 {wash(t.get("wash","grid"), t, w, h)}
-<div class="page{(' hasbleed bleed-' + ('left' if t.get('hero_side')=='left' else 'right')) if bleed else ''}">{pics}<div class="fit" id="fit">{head}
+<div class="page{(' hasbleed bleed-' + ('left' if t.get('hero_side')=='left' else 'right')) if bleed else ''}{' bleedcut' if bleed and (((isinstance(b.get('bleed'), dict) and b['bleed'].get('cut')) or b.get('bleed_cut'))) else ''}">{pics}<div class="fit" id="fit">{head}
 <div class="body">{''.join(body)}</div></div>{foot}</div>
 <script>
  (async function(){{
