@@ -1,0 +1,115 @@
+# Handing FilmCraft to another account, or to another person
+
+FilmCraft is four separate things and they move in four different ways. Work
+through them in this order; each one is independent, and getting the order
+right means nothing is ever broken for long.
+
+| | What | Where it lives | How it moves |
+| --- | --- | --- | --- |
+| 1 | **The code** | GitHub `Ga1il3e/filmcraft-studio` (private) | add a collaborator — nothing to copy |
+| 2 | **The data** | Supabase project `filmcraft-admin` | invite the new account to the org |
+| 3 | **The archive** | `E:\FilmCraft` on the studio PC | Google Drive, or a disk |
+| 4 | **The Claude side** | this account | **does not transfer — rebuild it** |
+
+Nothing here is tied to a Claude account except (4). The app, the database and
+the archive carry on working while you are logged out.
+
+---
+
+## 1. The code — GitHub
+
+Repo **`Ga1il3e/filmcraft-studio`**, private.
+Branch `main` is the source; branch `gh-pages` is what the live site serves.
+Live at **https://ga1il3e.github.io/filmcraft-studio/**
+
+Add the new account and the friend as collaborators (Settings → Collaborators).
+That is the whole step. The repo holds everything that matters: the app, the
+poster engine, the clinic photographs, the machine tools, and every doc.
+
+**No secret is in the repo and none ever should be.** `.gitignore` covers
+`work/` and `node_modules/`; `tools/sync.env.example` shows the shape of the
+secrets file without any values.
+
+## 2. The data — Supabase
+
+Project **`filmcraft-admin`**, ref `jwxrohqrbskfvfswzqpw`, region ap-south-1,
+org `ybejjbbfrhdircewhkqn`, free plan.
+
+- The **publishable key** is already in the app's source and is meant to be
+  public. Row-level security is what protects the data, not that key.
+- The **service key** is not in the repo. It is in `_tools\.secrets\sync.env`
+  on the PC. Copy that file; do not paste the key into a chat, an issue or a
+  commit. If it is ever exposed, roll it in the Supabase dashboard and update
+  that one file.
+- Invite the new account to the Supabase organisation, or it will not be able
+  to run migrations or read the dashboard.
+
+**Signing in to the studio app is separate from all of this.** Members live in
+the app's own `members` table. To give someone access: Team → Invite, pick
+admin or member, and tick the clinics they should see. An admin sees
+everything; a member with clinics ticked sees only those.
+
+## 3. The archive — `E:\FilmCraft`
+
+Every master, every project folder, the templates and the toolchain. Tens of
+gigabytes, so it does not move over a chat.
+
+- Google Drive for desktop is already pointed at it. Turn on **Mirror** and
+  share the `FilmCraft-Library` folder with the new account and the friend —
+  then it syncs itself, and the nightly database backup gets an off-site copy
+  at the same time.
+- A disk is the fallback for the first load; Drive keeps it in step afterwards.
+- `_tools\.secrets\sync.env` travels with it but is the one file to hand over
+  deliberately rather than casually.
+
+## 4. The Claude side — rebuild, do not expect it to follow
+
+This is the part people are surprised by. **Scheduled tasks, connectors,
+skills and the project belong to the account that made them.** Logging in as
+someone else gives you none of them.
+
+On the new account, set up:
+
+- **Connectors**: Supabase, Google Drive. (Gmail, Calendar, Sheets only if you
+  use the other systems.)
+- **Skills**: `apl-promo`, `kesar-medispa-promo`, `pokhara-gastro-promo`,
+  `gandaki-doctor-promo`, `video-making`.
+- **Scheduled tasks** — recreate all three. Their exact prompts are in
+  `SYSTEM.md`:
+  - *FilmCraft daily posters* — `CRON_TZ=Asia/Kathmandu 17 4 * * *`
+  - *FilmCraft Flow art run* — `CRON_TZ=Asia/Kathmandu 23 11 * * *`,
+    **requires the studio PC** (it drives Flow in Chrome there)
+  - the weekly video ideas run, if the account is allowed to create it
+- **The folder link**: in the Claude desktop app on the PC, + → Add folder →
+  `E:\FilmCraft`. Without this a session cannot reach the archive at all.
+
+The Flow art run is **bound to one computer**. On a new account it must be
+created again from a conversation linked to that same PC.
+
+---
+
+## Can someone on a different machine do everything?
+
+Depends which part.
+
+**Reviewing and approving — yes, anywhere, nothing to install.** The studio is
+a web page. Windows, Mac, phone. They need an invite and nothing else.
+
+**Running the machine side — yes on Windows, yes on macOS.** The toolchain is
+cross-platform: see `tools/MAC-SETUP.md`. They need Python 3 and ffmpeg, the
+`Projects` folder, a copy of `sync.env`, and one run of `install_tasks.cmd`
+(or `install_tasks.command` on a Mac). Each machine reports itself separately
+under Settings → Machines, so you can see whose is running.
+
+**Two things stay on one machine.**
+
+- **Google Flow.** It runs in Chrome signed into the Google account that has
+  Flow. Images are free there, which is the whole reason the art route exists.
+  Whoever holds that account runs the art.
+- **The archive.** Only one machine should hold the master copy; the others
+  work from Drive. Two machines syncing the *same* folder is not useful and
+  invites conflicts.
+
+So the practical split: both of you review and approve from anywhere, one
+machine is the studio (archive + Flow + the hourly sync), and the second
+machine produces films and reaches the archive through Drive.
