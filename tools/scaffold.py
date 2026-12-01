@@ -41,7 +41,7 @@ def load_env():
                 if "=" in line and not line.strip().startswith("#"):
                     k, v = line.split("=", 1)
                     env.setdefault(k.strip(), v.strip().strip('"'))
-    for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "FILMCRAFT_PROJECTS"):
+    for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "FILMCRAFT_PROJECTS", "FILMCRAFT_CLINICS"):
         if os.environ.get(k):
             env[k] = os.environ[k]
     for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
@@ -78,11 +78,17 @@ def main():
         print(f"scaffold: no progress.json at {pj} - this machine does not hold the archive")
         return
 
-    rows = req(f"{url}/rest/v1/videos?scaffold_pending=is.true"
+    # Two people, two machines, one database: without this each machine would
+    # build folders for the other's clinics. FILMCRAFT_CLINICS in sync.env says
+    # which clinics this machine is responsible for; unset means all of them,
+    # which is right for a single-machine setup.
+    mine = [c.strip() for c in (env.get("FILMCRAFT_CLINICS") or "").split(",") if c.strip()]
+    scope = ("&client_id=in.(" + ",".join(mine) + ")") if mine else ""
+    rows = req(f"{url}/rest/v1/videos?scaffold_pending=is.true{scope}"
                f"&select=id,client_id,folder,title,format,length_s,summary,real_voice,concept_date"
                f"&order=created_at", h) or []
     if not rows:
-        print("scaffold: nothing waiting")
+        print("scaffold: nothing waiting" + (f" for {', '.join(mine)}" if mine else ""))
         return
 
     data = json.loads(pj.read_text(encoding="utf-8"))
