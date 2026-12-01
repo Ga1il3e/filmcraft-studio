@@ -1,7 +1,32 @@
 # Running FilmCraft — the studio PC (Windows)
 
-You own **Pokhara Gastro, Kesar Medispa and Gandaki Health Care**.
-APL belongs to the MacBook. The database is shared; the archives are not.
+You and he both have full access to all four clinics. You start with **Pokhara
+Gastro, Kesar Medispa and Gandaki**; APL's archive is on his Mac. The database
+is shared; the archives are not.
+
+## Who can do what
+
+**Both of you have full access to all four clinics.** You are both admins: you
+can see, review, approve, send back and produce for APL, Pokhara Gastro, Kesar
+Medispa and Gandaki alike. Nothing in the system limits either of you to a
+clinic.
+
+`FILMCRAFT_CLINICS` in `sync.env` is **not** a permission. It answers one
+narrow question: when someone presses "New video" in the app, which machine
+builds the folder on disk? It should list the clinics whose **archive this
+machine actually holds**, because a folder is no use on a machine without that
+clinic's footage and template.
+
+So: to produce for another clinic, you need that clinic's archive and template
+on your machine, then add it to that line. That is a question of where the
+files are, not of who is allowed. Two machines may now safely hold the same
+clinic — each pending video is claimed atomically so only one machine builds
+it, and running numbers are floored by what the shared database already knows,
+so the two never hand out the same number.
+
+The practical reason to still divide the clinics between you is simpler: if you
+both edit the same clinic's films, the masters end up in two places. Splitting
+them is a working habit, not a wall.
 
 ---
 
@@ -138,10 +163,10 @@ A video cannot be approved while a hold is open — that is deliberate.
 | A new video is not in the app | `_tools\sync.log` — did the last run finish? |
 | Thumbnails or posters are blank | `upload_images.cmd`, then check Settings → Machines |
 | "not uploaded yet" on a file | The sync has not reached it; look for a `skipped` line in the log |
-| Folders appearing for APL here | `FILMCRAFT_CLINICS` in your `sync.env` is wrong — it must be the three, not APL |
+| Folders appearing for a clinic whose files you do not hold | `FILMCRAFT_CLINICS` lists a clinic that is not in your archive |
 | Drive line says *skipped* | Part 0, step 3 |
 
-Your `sync.env` should read `FILMCRAFT_CLINICS=Pokhara-Gastro,Kesar-Medispa,Gandaki-Health-Care`.
+Your `sync.env` reads `FILMCRAFT_CLINICS=Pokhara-Gastro,Kesar-Medispa,Gandaki-Health-Care` — the three whose archive is on this PC. Add APL to it the day this machine holds APL's folders too.
 
 Keep the old Supabase project until you have both worked for a week. It is
 untouched and costs nothing.

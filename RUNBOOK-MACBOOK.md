@@ -1,7 +1,32 @@
 # Running FilmCraft — the MacBook
 
-You own **APL** (Annapurna Path Lab). Pokhara Gastro, Kesar Medispa and
-Gandaki belong to the studio PC. The database is shared; the archives are not.
+You have the same access Susab has: **all four clinics**. APL is simply the
+one you start with, because its archive is the one on this Mac. The database is
+shared; the archives are not.
+
+## Who can do what
+
+**Both of you have full access to all four clinics.** You are both admins: you
+can see, review, approve, send back and produce for APL, Pokhara Gastro, Kesar
+Medispa and Gandaki alike. Nothing in the system limits either of you to a
+clinic.
+
+`FILMCRAFT_CLINICS` in `sync.env` is **not** a permission. It answers one
+narrow question: when someone presses "New video" in the app, which machine
+builds the folder on disk? It should list the clinics whose **archive this
+machine actually holds**, because a folder is no use on a machine without that
+clinic's footage and template.
+
+So: to produce for another clinic, you need that clinic's archive and template
+on your machine, then add it to that line. That is a question of where the
+files are, not of who is allowed. Two machines may now safely hold the same
+clinic — each pending video is claimed atomically so only one machine builds
+it, and running numbers are floored by what the shared database already knows,
+so the two never hand out the same number.
+
+The practical reason to still divide the clinics between you is simpler: if you
+both edit the same clinic's films, the masters end up in two places. Splitting
+them is a working habit, not a wall.
 
 APL is a **pathology laboratory**. There is no doctor — the people in its films
 and posters are lab staff. Never put a doctor in APL work.
@@ -57,12 +82,13 @@ FILMCRAFT_PROJECTS=/Users/<you>/FilmCraft/Projects
 FILMCRAFT_DRIVE=/Users/<you>/Library/CloudStorage/GoogleDrive-freelance.orcristnepal@gmail.com/My Drive/FilmCraft-Library
 GEMINI_API_KEY=<ask Susab>
 
-# This machine builds folders for APL and nothing else.
+# The clinics whose archive this machine holds. Add more as you take them on.
 FILMCRAFT_CLINICS=APL
 ```
 
-That last line is the one that stops the two machines colliding. Without it
-both try to build folders for the same clinic and race for the next number.
+This is a division of labour, not a permission — see "Who can do what" above.
+Leave it out entirely and this machine will build whatever is waiting, which is
+safe but only useful for clinics whose files you actually have.
 
 **6. Launchers and background jobs.**
 
@@ -154,7 +180,7 @@ approve posters. Settings → **Machines** shows whether each machine is syncing
 - **Never put `Projects` in a shared Drive folder.** The database is what is
   shared. `progress.json` is one file that three tools write to; two machines
   editing it through Drive gives conflicted copies and colliding folder numbers.
-- **Never change `FILMCRAFT_CLINICS` to include the other three.**
+- **Do not add a clinic to `FILMCRAFT_CLINICS` before its archive and template are on this Mac.** The line says what this machine holds; listing a clinic you do not have means folders get built where the footage is not.
 - **Never commit `sync.env`** or paste the service key into a chat. It is
   outside the repo on purpose.
 - **Never hand-edit a video's row in Supabase** to fix something the archive
@@ -170,5 +196,5 @@ approve posters. Settings → **Machines** shows whether each machine is syncing
 | This Mac missing from Settings → Machines | The sync has never finished here — read `_tools/sync.log` |
 | A new video is not in the app | Same log; did the last run complete? |
 | Thumbnails blank | `upload_images.command` |
-| Folders appearing here for other clinics | `FILMCRAFT_CLINICS` is not `APL` |
+| Folders appearing here for a clinic you do not have | `FILMCRAFT_CLINICS` lists a clinic whose archive is not on this Mac |
 | `install_tasks.command` refuses to open | Right-click → Open, or run it from Terminal |

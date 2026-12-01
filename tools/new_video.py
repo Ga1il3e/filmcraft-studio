@@ -67,11 +67,15 @@ def checkpoint_md(client_name, title, fmt, length, real_voice, summary, date):
 """
 
 
-def make(projects, data, client, title, slug, fmt, length, real_voice, summary, date, dry):
+def make(projects, data, client, title, slug, fmt, length, real_voice, summary, date, dry, nn_floor=0):
     if client not in data['clients']:
         sys.exit(f'unknown client {client!r}; use one of: {", ".join(data["clients"])}')
     cdir = os.path.join(projects, client)
-    name = f'{date}_{next_nn(cdir):02d}_{slug or slugify(title)}'
+    # next_nn only sees this disk. With two machines producing for the same
+    # clinic, the other one's folders are invisible here, so the caller can
+    # raise the floor from what the shared database already knows about.
+    nn = max(next_nn(cdir), int(nn_floor) + 1)
+    name = f'{date}_{nn:02d}_{slug or slugify(title)}'
     vdir = os.path.join(cdir, name)
     print(('would create ' if dry else 'created ') + vdir)
     entry = {'date': date, 'client': client, 'video': name, 'title': title, 'checkpoint': 'concept', 'version': '',

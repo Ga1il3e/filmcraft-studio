@@ -10,6 +10,14 @@ it is called.
   python scaffold.py                 # do whatever is waiting
   python scaffold.py --dry-run
 
+Both machines may build folders for any clinic. Two things make that safe:
+each pending row is claimed atomically, so only one machine ever builds it,
+and the running number is floored by what the shared database already knows,
+so the other machine's folders are counted even though they are not on this
+disk. FILMCRAFT_CLINICS is therefore optional - it narrows which app-started
+folders THIS machine builds, and is not a permission. Nobody is limited to a
+clinic by it: anyone can produce for any clinic their archive holds.
+
 The running number (the NN in 2026-12-01_07_slug) has to come from the disk,
 not from the app, because a folder made by hand on the PC would not be in the
 database. So the app only proposes; this decides, and patches the row.
@@ -21,6 +29,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.error
@@ -68,7 +77,7 @@ def main():
     env = load_env()
     url = env["SUPABASE_URL"].rstrip("/")
     key = env["SUPABASE_SERVICE_KEY"]
-    h = {"apikey": key, "Content-Type": "application/json"}
+    h = {"apikey": key, "Content-Type": "application/json", "Prefer": "return=representation"}
     if not key.startswith("sb_"):
         h["Authorization"] = "Bearer " + key
 
@@ -78,10 +87,10 @@ def main():
         print(f"scaffold: no progress.json at {pj} - this machine does not hold the archive")
         return
 
-    # Two people, two machines, one database: without this each machine would
-    # build folders for the other's clinics. FILMCRAFT_CLINICS in sync.env says
-    # which clinics this machine is responsible for; unset means all of them,
-    # which is right for a single-machine setup.
+    # FILMCRAFT_CLINICS narrows which app-started folders this machine builds.
+    # It is a division of labour, not a permission: it does not limit what
+    # anyone can see, review or produce. Unset means "build anything waiting",
+    # which is safe because of the claim below.
     mine = [c.strip() for c in (env.get("FILMCRAFT_CLINICS") or "").split(",") if c.strip()]
     scope = ("&client_id=in.(" + ",".join(mine) + ")") if mine else ""
     rows = req(f"{url}/rest/v1/videos?scaffold_pending=is.true{scope}"
@@ -93,20 +102,60 @@ def main():
 
     data = json.loads(pj.read_text(encoding="utf-8"))
     made = 0
+
+    def db_max_nn(client):
+        """The highest running number the database has for this clinic.
+
+        The other machine's folders are not on this disk, so next_nn() cannot
+        see them. Without this, two machines producing for the same clinic
+        would both hand out the same number."""
+        try:
+            got = req(f"{url}/rest/v1/videos?client_id=eq.{client}&select=folder", h) or []
+        except RuntimeError:
+            return 0
+        best = 0
+        for r in got:
+            m = re.match(r"\d{4}-\d{2}-\d{2}_(\d{2})_", r.get("folder") or "")
+            if m:
+                best = max(best, int(m.group(1)))
+        return best
+
     for v in rows:
         client = v["client_id"]
         if client not in data.get("clients", {}):
             print(f"  skipped {v['title']!r}: unknown client {client}")
             continue
+
+        # Claim it before building anything. The filter is part of the UPDATE,
+        # so if the other machine got here first this returns nothing and we
+        # leave the row alone rather than building a second folder for it.
+        if not a.dry_run:
+            try:
+                won = req(f"{url}/rest/v1/videos?id=eq.{v['id']}&scaffold_pending=is.true", h, "PATCH",
+                          json.dumps({"scaffold_pending": False}).encode()) or []
+            except RuntimeError as e:
+                print(f"  skipped {v['title']!r}: could not claim it: {e}")
+                continue
+            if not won:
+                print(f"  {v['title']!r} is already being built by the other machine")
+                continue
         # The app's folder is "pending/<slug>-<random>"; keep the slug, drop the rest.
         slug = (v.get("folder") or "").split("/", 1)[-1].rsplit("-", 1)[0] or None
         date = v.get("concept_date") or datetime.date.today().isoformat()
         try:
             entry = new_video.make(str(projects), data, client, v["title"], slug, v.get("format") or "",
                                    v.get("length_s"), bool(v.get("real_voice")), v.get("summary") or "",
-                                   date, a.dry_run)
+                                   date, a.dry_run, nn_floor=db_max_nn(client))
         except SystemExit as e:
+            # We hold the claim and built nothing. Give it back, or the row is
+            # stranded: no folder, and no machine will ever pick it up again.
             print(f"  skipped {v['title']!r}: {e}")
+            if not a.dry_run:
+                try:
+                    req(f"{url}/rest/v1/videos?id=eq.{v['id']}", h, "PATCH",
+                        json.dumps({"scaffold_pending": True}).encode())
+                except RuntimeError as e2:
+                    print(f"    and could not release the claim: {e2}")
             continue
         folder = entry["video"]
         if a.dry_run:
@@ -117,8 +166,9 @@ def main():
                 json.dumps({"folder": folder, "scaffold_pending": False,
                             "archive_path": f"{client}/{folder}"}).encode())
         except RuntimeError as e:
-            # The folder is on disk now; leaving the flag set would make the next
-            # run create a second one, so say so loudly rather than silently.
+            # The folder is on disk and the claim is already taken, so the next
+            # run will not build a second one. The row just does not know its
+            # folder name yet; the next sync ingests it from disk anyway.
             print(f"  MADE {folder} but could not patch the row: {e}")
             continue
         made += 1

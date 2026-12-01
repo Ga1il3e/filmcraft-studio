@@ -25,10 +25,16 @@ Nothing below is needed for this.
 
 ### What this Mac is responsible for
 
-**APL only.** The studio PC keeps Pokhara Gastro, Kesar Medispa and Gandaki.
-That split is not a convention, it is enforced by one line in `sync.env`
-(step 4) — without it both machines try to build folders for the same clinic
-and race for the next folder number.
+**All four, in principle; APL to start with.** You are an admin, so you can
+see, review, approve and produce for every clinic. What decides where you can
+*produce* is simply which archives and templates are on this Mac — APL's are,
+to begin with.
+
+`FILMCRAFT_CLINICS` in `sync.env` (step 5) lists the clinics whose archive this
+machine holds, so that a video started in the app gets its folder built on a
+machine that has the footage. It is a division of labour, not a permission.
+Both machines may safely hold the same clinic: each pending video is claimed
+atomically, and running numbers are floored by the shared database.
 
 > **Never put `Projects` in a shared Drive folder.** The database is what is
 > shared. `progress.json` is a single file that three tools write to; two
