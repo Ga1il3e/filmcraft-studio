@@ -13,7 +13,7 @@ from collections import deque
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageOps, ImageFilter
 
 
 def fade_bottom(im, frac=0.16):
@@ -31,7 +31,7 @@ def fade_bottom(im, frac=0.16):
 
 
 def cutout(src, dst=None, thr=236, feather=1.2, pad=6, fade=True):
-    im = Image.open(src).convert("RGBA")
+    im = ImageOps.exif_transpose(Image.open(src)).convert("RGBA")
     a = np.asarray(im)
     h, w = a.shape[:2]
     rgb = a[:, :, :3].astype(np.int16)

@@ -13,8 +13,13 @@ desk beat anything Flow can invent, and the clinics recognise their own
 premises. Generate only what is genuinely not here: a symptom scene, a 3D
 object, a patient who must not be a real person.
 
-Cut-outs that are ready to drop into a brief live in `posters/examples/people/`
-and `posters/examples/spots/`.
+**The cloud poster engine cannot reach `E:\` at all.** That is the real reason
+it kept generating stand-ins: the photographs existed but were somewhere it
+could not look. Anything it should be able to use is copied, downscaled, into
+the repo — `posters/examples/people/` (cut-outs), `examples/bleed/` (premises
+and portraits) and `examples/spots/` (3D objects). When a clinic sends
+something new, put it in the template folder *and* in the repo, or the engine
+will carry on inventing.
 
 ---
 
@@ -37,7 +42,7 @@ and `posters/examples/spots/`.
 **Dr. Baral is the face of this clinic. Never put a generated doctor on a
 Pokhara Gastro poster.**
 
-## APL — premises and charts, no doctor
+## APL — a pathology lab: no doctor, and that is correct
 
 `_APL-Template/brand/assets/img/`
 
@@ -45,13 +50,20 @@ Pokhara Gastro poster.**
 | --- | --- | --- |
 | `APL-Raw-Sources/IMG_8178–8180.JPG` | Annapurna City Clinic frontage and signage | bleed photo |
 | `APL-Raw-Sources/IMG_8175–8177.JPG` | the lab's own signboards, close | bleed, end card |
-| `APL-Raw-Sources/IMG_8210–8217.JPG` | reception desk with a staff member | "Inside APL" — **shot sideways, rotate 90° before use** |
+| `APL-Raw-Sources/IMG_8210–8217.JPG` | the reception counter with a staff member, several with a namaste | "Inside APL", a welcoming bleed. They are upright: they carry EXIF rotation, and it was the indexing tool that ignored it, not the camera. |
 | `APL-Raw-Sources/IMG_8162–8174.JPG` | wall charts: test rate lists, blood-collection tube chart, sample-type table, body diagram | reference for what the lab actually offers; too dense to put on a poster |
 | `emblem.png`, `logo-3x.png`, `logo-full-3x.png`, `source/*` | logo lockups | already in `themes.json` |
 
-**No doctor or technician portrait exists.** Ask APL for one. Until then a
-person on an APL poster has to be generated, and must never be captioned or
-implied to be APL staff.
+APL is a **pathology lab**, not a clinic: blood, stool and urine samples, run by
+lab technicians. There is no doctor and there should not be one on its posters —
+a white-coated doctor would misrepresent what the place is.
+
+What is missing is **the lab staff at work**: a technician at the bench, a
+sample being drawn, an analyser running. Those are the pictures a path lab's
+posters actually want, and none exist. Ask APL for them. Until then APL posters
+lead with the test itself (the 3D spots in `examples/spots/` are built for
+exactly this) or with the premises, and any generated person must never be
+captioned or implied to be APL staff.
 
 ## Kesar Medispa — premises and before/after, no doctor portrait
 
@@ -65,16 +77,25 @@ implied to be APL staff.
 | `Kesar-Raw-Sources/IMG_8821–8823.JPG` | framed posters hanging in the clinic (Botox, dentistry) | **someone else's artwork on a wall** — never reuse as our imagery |
 | `emblem.png`, `logo-3x.png`, `logo-full-3x.png`, `source/*` | logo lockups | already in `themes.json` |
 
-Dr. Surendra Sapkota appears in the clinic's video takes but there is no still
-portrait here. Ask for one.
+**Dr. Surendra Sapkota has no still portrait** — he exists only in the films we
+cut. A frame from `2026-11-22_08_basic-skincare-dr-sapkota` is kept as
+`examples/bleed/kesar-dr-sapkota.jpg`: seated, grey jacket, speaking to camera,
+warm clinic interior behind him. It is a **bleed photograph, not a cut-out** —
+he is sitting in a real room, so separating him from it would look worse than
+keeping it. Pick a fresh frame from a later film when the clothes date.
 
-## Gandaki Health Care — nothing but a logo
+## Gandaki Health Care — a logo, and no face on any general poster
 
 `_Gandaki-Template/brand/assets/img/` holds `emblem.png` and `logo-3x.png` and
-nothing else. Gandaki's posters can only use generated art until the clinic
-supplies photographs. **Ask for: the building, reception, and a portrait of
-each visiting specialist.** Its visiting-doctor posters are the ones that most
-need a real face.
+nothing else.
+
+Gandaki hosts **several visiting specialists**, so no one doctor is the face of
+the clinic. **Never put a doctor on a general Gandaki poster** — showing one
+implies they are in that day, which is the clinic's whole offer and the one
+thing not to get wrong. A doctor appears only on a poster that is *about that
+doctor's visit*, with their own portrait and their own dates.
+
+Everything else Gandaki needs — the building, reception — has to be asked for.
 
 ---
 
