@@ -33,7 +33,22 @@ secrets file without any values.
 ## 2. The data — Supabase
 
 Project **`Film-Craft`**, ref `qvxnjgboryymjotclvoz`, region ap-south-1,
-org `ybejjbbfrhdircewhkqn`, free plan.
+org **freelanceorcristnepal-Org**, free plan. It was moved here from
+susabhq's own project on 1 December 2026 so that the database belongs to the
+shared account rather than to one person; `supabase/schema.sql` rebuilds it
+from nothing, and `tools/MIGRATION.md` records how the move was done.
+
+**Everyone signs in again, once.** Accounts do not move between Supabase
+projects. Use **Create account** on the app with the same email as before -
+the `claim_invite` trigger reads `invites` and makes the member row with the
+right role automatically. The three admin emails are already invited.
+
+One difference from the old project: the new one asks for an **email
+confirmation** on sign-up (the old one did not). Either click the link in the
+email, or turn it off in Authentication -> Sign In / Providers -> Email ->
+"Confirm email". Leaving it on is the safer choice; note the free plan's
+built-in mailer is rate-limited to a few messages an hour, so sign up one at
+a time.
 
 - The **publishable key** is already in the app's source and is meant to be
   public. Row-level security is what protects the data, not that key.
@@ -41,8 +56,10 @@ org `ybejjbbfrhdircewhkqn`, free plan.
   on the PC. Copy that file; do not paste the key into a chat, an issue or a
   commit. If it is ever exposed, roll it in the Supabase dashboard and update
   that one file.
-- Invite the new account to the Supabase organisation, or it will not be able
-  to run migrations or read the dashboard.
+- Dashboard access is only needed to change the schema or read the logs.
+  Neither producing videos and posters nor reviewing them needs it: the
+  toolchain needs the service key, and the app needs an invite. Add someone to
+  the Supabase organisation only if they will change the schema.
 
 **Signing in to the studio app is separate from all of this.** Members live in
 the app's own `members` table. To give someone access: Team → Invite, pick
