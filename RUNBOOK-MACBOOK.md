@@ -1,0 +1,174 @@
+# Running FilmCraft — the MacBook
+
+You own **APL** (Annapurna Path Lab). Pokhara Gastro, Kesar Medispa and
+Gandaki belong to the studio PC. The database is shared; the archives are not.
+
+APL is a **pathology laboratory**. There is no doctor — the people in its films
+and posters are lab staff. Never put a doctor in APL work.
+
+---
+
+## Part 0 — First time (about an afternoon)
+
+**1. Sign in to the app.** https://ga1il3e.github.io/filmcraft-studio/
+
+Use **Create account**, not Sign in — the database moved to a new Supabase
+project on 1 Dec 2026 and accounts do not move between projects. Use the email
+you were invited on. Click the confirmation email. Your role is restored
+automatically.
+
+You can review and approve from here with nothing installed. Everything below
+is only needed because this Mac also *produces*.
+
+**2. Homebrew, Python, ffmpeg.**
+
+```
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+brew install python ffmpeg
+```
+
+**3. The code.**
+
+```
+git clone https://github.com/Ga1il3e/filmcraft-studio ~/filmcraft-studio
+```
+
+Public, so no credentials needed. Ask Susab for collaborator access when you
+need to push.
+
+**4. The APL files.** Not in the repo — they come over Google Drive, which is
+shared with the freelance account. You need:
+
+```
+~/FilmCraft/Projects/APL/        the project folders
+~/FilmCraft/Projects/_tools/     the toolchain
+~/FilmCraft/_APL-Template/       the template the films are built from
+```
+
+The tools work out their own location, so nothing inside them needs editing.
+
+**5. Secrets.** Create `~/FilmCraft/Projects/_tools/.secrets/sync.env`.
+**Do not copy the Windows one** — its paths and its clinic list are wrong here.
+
+```
+SUPABASE_URL=https://qvxnjgboryymjotclvoz.supabase.co
+SUPABASE_SERVICE_KEY=<ask Susab, privately>
+FILMCRAFT_PROJECTS=/Users/<you>/FilmCraft/Projects
+FILMCRAFT_DRIVE=/Users/<you>/Library/CloudStorage/GoogleDrive-freelance.orcristnepal@gmail.com/My Drive/FilmCraft-Library
+GEMINI_API_KEY=<ask Susab>
+
+# This machine builds folders for APL and nothing else.
+FILMCRAFT_CLINICS=APL
+```
+
+That last line is the one that stops the two machines colliding. Without it
+both try to build folders for the same clinic and race for the next number.
+
+**6. Launchers and background jobs.**
+
+```
+chmod +x ~/FilmCraft/Projects/_tools/*.command
+~/FilmCraft/Projects/_tools/install_tasks.command
+```
+
+macOS may refuse the first double-click from Finder ("unidentified developer").
+Right-click → Open, or run it from Terminal as above.
+
+**7. Claude on this Mac.** Run **Claude Code locally**, not a cloud session —
+a cloud session cannot reach `supabase.co` at all, so it cannot sync, upload or
+query the database. Give it two things:
+
+- the **Supabase connector**, signed in with the freelance gmail (that account
+  owns the project)
+- the **clinic skills** — four zips at `E:\FilmCraft\_skills-upload\` on the PC.
+  You need `apl-promo` at minimum. Without it Claude does not know how an APL
+  film is made: the formats, the brand, the rules about pricing and claims.
+
+---
+
+## Part 1 — What runs by itself
+
+| Every | What | Log |
+|---|---|---|
+| 15 min | `com.filmcraft.sync` → scaffold, archive→database, media upload, backup | `_tools/sync.log` |
+| at login | `com.filmcraft.aiworker` → queued clip and voice jobs | `_tools/ai_worker.log` |
+
+By hand when you want it now:
+
+| Want | Run |
+|---|---|
+| Everything, now | `_tools/run_sync.command` |
+| Just push images and review copies | `_tools/upload_images.command` |
+| Start the AI worker | `_tools/run_ai_worker.command` |
+
+---
+
+## Part 2 — Making an APL video
+
+Tell local Claude what you want:
+
+> "Make a new APL Know Your Test video about the liver panel (LFT),
+> format A, about 50 seconds."
+
+Claude loads `apl-promo` and then:
+
+1. Creates `Projects/APL/YYYY-MM-DD_NN_slug/` with `01-concept … 05-versions`
+   and a concept entry in `progress.json`.
+2. Writes the script and shot plan.
+3. Generates the visuals and the voice.
+4. Builds the cut into `04-final` with captions, end card and post copy.
+5. The next sync pushes the row, a thumbnail and a 720p review copy to the app,
+   where Susab can watch and approve it.
+
+Never edit `progress.json` by hand while the sync may be running.
+
+**APL house rules, which the skill enforces — know them anyway:**
+no doctor; no prices unless APL confirmed them in writing; test preparation
+rules (fasting hours and so on) come from APL's own instruction board, not from
+the internet.
+
+---
+
+## Part 3 — Posters
+
+```
+python3 posters/render3.py briefs.json --out out
+```
+
+Hero art is queued as an image job and drawn in **Google Flow, which runs in
+Chrome on the studio PC only**. Jobs you queue here wait for a run there. The
+poster still renders with a placeholder until the art lands.
+
+---
+
+## Part 4 — Reviewing Susab's work
+
+Everything he makes appears in your app within a sync cycle, and the reverse.
+Watch review copies, approve or send back with a change request, edit captions,
+approve posters. Settings → **Machines** shows whether each machine is syncing.
+
+---
+
+## Part 5 — What not to do
+
+- **Never put `Projects` in a shared Drive folder.** The database is what is
+  shared. `progress.json` is one file that three tools write to; two machines
+  editing it through Drive gives conflicted copies and colliding folder numbers.
+- **Never change `FILMCRAFT_CLINICS` to include the other three.**
+- **Never commit `sync.env`** or paste the service key into a chat. It is
+  outside the repo on purpose.
+- **Never hand-edit a video's row in Supabase** to fix something the archive
+  should say — the sync will put it back.
+
+---
+
+## Part 6 — When something looks wrong
+
+| Symptom | Where to look |
+|---|---|
+| App shows nothing after signing in | You used Sign in instead of Create account, or the confirmation email is unclicked |
+| This Mac missing from Settings → Machines | The sync has never finished here — read `_tools/sync.log` |
+| A new video is not in the app | Same log; did the last run complete? |
+| Thumbnails blank | `upload_images.command` |
+| Folders appearing here for other clinics | `FILMCRAFT_CLINICS` is not `APL` |
+| `install_tasks.command` refuses to open | Right-click → Open, or run it from Terminal |
