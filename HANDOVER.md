@@ -113,3 +113,56 @@ under Settings → Machines, so you can see whose is running.
 So the practical split: both of you review and approve from anywhere, one
 machine is the studio (archive + Flow + the hourly sync), and the second
 machine produces films and reaches the archive through Drive.
+
+---
+
+## Who needs what — nobody shares a login
+
+The single rule: **share access, never credentials.** Nobody should ever be
+handed the Google password, and the Supabase service key goes to machines, not
+to people.
+
+| | Studio app | GitHub | Supabase connector | Drive connector | service key |
+| --- | --- | --- | --- | --- | --- |
+| **Owner** (runs the studio PC) | admin | yes | yes | yes | yes — on that PC |
+| **Second producer** (the Mac) | admin or member | yes | **no** | **no** | **no** |
+| **Clinic reviewer** | member, their clinic only | no | no | no | no |
+
+### Why the second producer needs neither connector
+
+- The **Supabase connector** is the admin console: migrations, raw SQL, the
+  dashboard. It is an owner's tool. Nothing in making a film touches it.
+- The **Drive connector** reaches into the owner's Drive. A shared folder does
+  the same job without the owner's account being involved.
+- The **service key** bypasses row-level security completely. It belongs in
+  `sync.env` on the machine that runs the hourly sync, and nowhere else. If it
+  is ever pasted into a chat, an issue or a commit, roll it in the Supabase
+  dashboard and update that one file.
+
+### So how does the second machine's work get in?
+
+Through the archive, not through the database.
+
+1. Owner shares the Drive library folder with the second producer's **own**
+   Google account. They sign Drive for desktop into their own account; the
+   folder mirrors to their Mac.
+2. They make films into `Projects/<Clinic>/<folder>/` exactly as the studio PC
+   does — `04-final/`, `post-copy.md`, a Delivered entry in `progress.json`.
+3. Drive carries it to the studio PC, whose sync ingests it and puts it in the
+   app for review.
+
+One machine runs the sync. The other produces. Neither needs the other's
+password, and the second machine never holds a key that can read the whole
+database.
+
+### What the second producer's Claude account does need
+
+- The repo, as a collaborator — that is where the skills' instructions, the
+  poster engine and the clinic photographs live.
+- The clinic skills: `apl-promo`, `kesar-medispa-promo`,
+  `pokhara-gastro-promo`, `gandaki-doctor-promo`, `video-making`.
+- Their own folder link: + → Add folder → their `FilmCraft` folder.
+- Their own Google Flow, if they are generating art. Images are free, so a
+  second Flow account costs nothing.
+
+No Supabase. No Drive connector. No service key.
