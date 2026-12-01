@@ -43,6 +43,25 @@ Pick by what the content is, not by clinic. Each clinic has a default in
 | `beauty` | title left under the logo, photograph bleeding top right, causes grid + photo-swatch grid, tips strip, one-line doctor note, gold band | skin and hair topics (Kesar's house format) |
 | `announcement` | big headline, portrait, one info box (times, offer) | a doctor's OPD hours, a camp, an offer |
 
+### 0b. It is read on a phone, at about a third of the size
+
+A 1080 px poster is about 400 px wide in a Facebook or Instagram feed. Everything
+on it is shown at roughly **0.37x**. A 20 px label is 7 px on the phone: present,
+unreadable, and the reason the first posters looked like icons with captions.
+
+- Nothing readable is set below **24 px**, and body labels sit at **31-36 px**
+  (11-13 px on the phone). The headline is 76 px, the phone number 30 px.
+- `render3.py` will not scale a page below **0.88**. Past that it prints
+  **"TOO MUCH CONTENT - drop a point"** and the brief has to lose something.
+  Never answer that warning by shrinking the type: drop a cell.
+- Therefore **two panels of two, or one of three** is the working budget for a
+  feed poster that also carries an alert and a band. Four cells of four is a
+  v2 habit and does not fit at a readable size.
+- The services strip shows **four** services, not six.
+- The fit runs only after `document.fonts.ready` and every image has decoded.
+  Measuring before the Devanagari webfonts load fits the page against the wrong
+  metrics, which is how the address and phone ended up below the page edge.
+
 ## 2. The brief
 ```json
 { "client":"Pokhara-Gastro", "date":"2026-12-03", "type":"infographic", "slug":"constipation",

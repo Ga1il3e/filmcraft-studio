@@ -208,7 +208,11 @@ def alert_block(a, t, base: Path = None):
 
 
 def services_strip(t):
-    cells = "".join(f'<div class="svc">{icon(n)}<span>{esc(l)}</span></div>' for n, l in t.get("services", []))
+    # Six service names across 1080px can only be set at a size that is 8px on
+    # a phone - which is not a strip, it is a smudge. Four, bigger, in the
+    # clinic's own order.
+    cells = "".join(f'<div class="svc">{icon(n)}<span>{esc(l)}</span></div>'
+                    for n, l in list(t.get("services", []))[:4])
     return f'<div class="services">{cells}<div class="svtag">{esc(t.get("tagline_ne",""))}</div></div>'
 
 
@@ -247,18 +251,18 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .brandrow{{display:flex;align-items:center;gap:14px;flex:0 0 auto}}
 .logo{{height:{t['logo_h']}px;width:auto;max-width:360px;object-fit:contain;object-position:left center}}
 .bname{{display:flex;flex-direction:column;line-height:1.14;max-width:220px;padding-left:12px;border-left:2px solid {t['panel_line']}}}
-.bname b{{font-family:'Poppins',sans-serif;font-weight:800;font-size:25px;color:{t['brand']};letter-spacing:-.2px}}
-.bname i{{font-style:normal;font-size:15px;color:{t['ink2']};font-weight:600}}
+.bname b{{font-family:'Poppins',sans-serif;font-weight:800;font-size:30px;color:{t['brand']};letter-spacing:-.2px}}
+.bname i{{font-style:normal;font-size:20px;color:{t['ink2']};font-weight:600}}
 
 .title{{flex:1;text-align:right}}
 .title h1{{font-family:'Deva','Mukta',sans-serif;font-weight:800;font-size:76px;line-height:1.14;color:{t['ink']};letter-spacing:-.5px}}
 .title.latin h1{{font-family:'Poppins',sans-serif;font-size:64px;line-height:1.1}}
 .hl{{background:{t['badge_bg']};color:{t['badge_ink']};padding:.02em .30em;border-radius:14px;
   display:inline-block;box-shadow:0 8px 20px -10px rgba(0,0,0,.45)}}
-.title .en{{font-family:'Poppins',sans-serif;font-weight:700;font-size:30px;color:{t['ink2']};margin-top:6px}}
-.title .sub{{font-size:28px;font-weight:600;color:{t['ink2']};margin-top:8px;line-height:1.35}}
+.title .en{{font-family:'Poppins',sans-serif;font-weight:700;font-size:34px;color:{t['ink2']};margin-top:6px}}
+.title .sub{{font-size:34px;font-weight:600;color:{t['ink2']};margin-top:8px;line-height:1.35}}
 .banner{{display:inline-block;margin-top:14px;background:{t['hot']};color:#fff;font-weight:800;
-  font-size:34px;line-height:1.25;padding:10px 26px;border-radius:999px;
+  font-size:42px;line-height:1.25;padding:11px 28px;border-radius:999px;
   box-shadow:0 14px 28px -16px rgba(0,0,0,.6)}}
 
 /* hero */
@@ -298,7 +302,7 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .pill.mid{{display:block;width:fit-content;margin:-30px auto 13px}}
 .scells{{display:flex;gap:8px}}
 .scell{{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}}
-.scell span{{font-size:18px;font-weight:600;line-height:1.2;color:{t['ink']}}}
+.scell span{{font-size:32px;font-weight:600;line-height:1.2;color:{t['ink']}}}
 .sim{{height:{int(h*0.042)}px;display:flex;align-items:center;justify-content:center}}
 .sim img{{max-height:100%;max-width:100%;object-fit:contain}}
 
@@ -306,8 +310,8 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .band{{background:linear-gradient(100deg,{t['brand']},{t['brand2']});color:#fff;border-radius:999px;
   padding:13px 30px;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;
   border:2px solid {t['gold']};box-shadow:0 16px 30px -18px rgba(10,30,70,.6)}}
-.band b{{font-family:'Poppins',sans-serif;font-style:italic;font-size:27px;font-weight:700}}
-.band span{{font-size:22px;font-weight:600;opacity:.95}}
+.band b{{font-family:'Poppins',sans-serif;font-style:italic;font-size:36px;font-weight:700}}
+.band span{{font-size:32px;font-weight:600;opacity:.95}}
 
 .medal{{width:{int(h*0.19)}px;height:{int(h*0.19)}px;border-radius:50%;display:flex;align-items:center;
   justify-content:center;color:{t['brand2']};background:radial-gradient(circle at 34% 30%,#fff,{t['panel_soft']});
@@ -321,67 +325,68 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
 .grid2{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
 .panel{{background:{t['panel']};border:1.5px solid {t['panel_line']};border-radius:22px;
   padding:15px 14px 13px;box-shadow:0 18px 34px -26px rgba(10,30,70,.45)}}
-.pill{{display:inline-block;font-weight:800;font-size:27px;line-height:1.2;padding:7px 22px;
+.pill{{display:inline-block;font-weight:800;font-size:34px;line-height:1.2;padding:7px 22px;
   border-radius:999px;margin:-30px 0 12px;box-shadow:0 10px 20px -12px rgba(0,0,0,.5)}}
 .cells{{display:grid;gap:9px}}
 .cell{{background:{t['panel_soft']};border-radius:18px;padding:12px 9px 11px;text-align:center;
   display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px}}
 .cells{{align-items:stretch}}
 .icw{{color:{t['brand2']};display:flex;align-items:center;justify-content:center}}
-.cell .icw{{height:{int(h*0.064)}px;width:100%}}
-.cell .icw .ic{{width:46px;height:46px}}
-.ic{{width:40px;height:40px;display:block}}
-.cim{{display:flex;align-items:center;justify-content:center;width:100%;height:{int(h*0.072)}px}}
+.cell .icw{{height:{int(h*0.076)}px;width:100%}}
+.cell .icw .ic{{width:74px;height:74px}}
+.ic{{width:52px;height:52px;display:block}}
+.cim{{display:flex;align-items:center;justify-content:center;width:100%;height:{int(h*0.088)}px}}
 .cim img{{max-height:100%;max-width:92%;object-fit:contain;
   filter:drop-shadow(0 10px 12px rgba(10,30,70,.16))}}
 /* a photographic swatch fills its cell instead of floating in it */
 .cell.photo{{padding:0;overflow:hidden;background:{t['panel']}}}
-.cell.photo .cim{{height:{int(h*0.092)}px;width:100%}}
+.cell.photo .cim{{height:{int(h*0.125)}px;width:100%}}
 .cell.photo .cim img{{width:100%;height:100%;max-width:none;object-fit:cover;filter:none}}
-.cell.photo .lbl{{padding:9px 8px 11px;font-size:20px}}
-.lim{{flex:0 0 auto;width:96px;height:96px;display:flex;align-items:center;justify-content:center;
+.cell.photo .lbl{{padding:11px 10px 13px;font-size:34px}}
+.lim{{flex:0 0 auto;width:118px;height:118px;display:flex;align-items:center;justify-content:center;
   background:{t['panel_soft']};border-radius:18px}}
 .lim img{{max-width:86%;max-height:86%;object-fit:contain;
   filter:drop-shadow(0 6px 8px rgba(10,30,70,.15))}}
-.aim{{flex:0 0 auto;width:48px;height:48px;display:flex;align-items:center;justify-content:center}}
+.aim{{flex:0 0 auto;width:62px;height:62px;display:flex;align-items:center;justify-content:center}}
 .aim img{{max-width:100%;max-height:100%;object-fit:contain}}
-.lbl{{font-size:21px;font-weight:600;line-height:1.26;color:{t['ink']}}}
-.cell small{{font-size:17px;color:{t['ink2']};font-weight:500;line-height:1.2}}
+.lbl{{font-size:34px;font-weight:600;line-height:1.26;color:{t['ink']}}}
+.cell small{{font-size:26px;color:{t['ink2']};font-weight:500;line-height:1.2}}
 .panel.list ul{{list-style:none;display:flex;flex-direction:column;gap:11px}}
-.panel.list li{{display:flex;align-items:center;gap:16px;font-size:26px;font-weight:600;line-height:1.34}}
+.panel.list li{{display:flex;align-items:center;gap:18px;font-size:36px;font-weight:600;line-height:1.34}}
 .tick{{color:{t['good']};flex:0 0 auto}}
-.tick .ic{{width:32px;height:32px}}
+.tick .ic{{width:42px;height:42px}}
 
 .alert{{background:#fff;border:1.5px solid {t['hot']}33;border-radius:22px;padding:16px 16px 14px;
   box-shadow:0 18px 34px -26px rgba(10,30,70,.45)}}
 .acells{{display:flex;gap:12px}}
-.acells.one .acell{{background:transparent;padding:4px 2px;font-size:23px}}
+.acells.one .acell{{background:transparent;padding:4px 2px;font-size:34px}}
 .acell{{flex:1;display:flex;align-items:center;gap:10px;background:{t['hot']}0f;border-radius:14px;
-  padding:11px 12px;font-size:20px;font-weight:600;line-height:1.25}}
+  padding:13px 14px;font-size:31px;font-weight:600;line-height:1.25}}
 .acell .icw{{color:{t['hot']}}}
-.acell .ic{{width:30px;height:30px}}
+.acell .ic{{width:44px;height:44px}}
 
 .stat{{display:flex;align-items:center;gap:18px;background:{t['panel_soft']};border-radius:20px;padding:14px 22px;
   border:1.5px solid {t['panel_line']}}}
-.stat b{{font-family:'Poppins',sans-serif;font-size:72px;line-height:1;color:{t['hot']}}}
-.stat span{{font-size:24px;font-weight:600;color:{t['ink']};line-height:1.3}}
+.stat b{{font-family:'Poppins',sans-serif;font-size:88px;line-height:1;color:{t['hot']}}}
+.stat span{{font-size:36px;font-weight:600;color:{t['ink']};line-height:1.3}}
 
-.cta{{text-align:center;font-weight:800;font-size:30px;color:{t['hot']};margin-top:2px}}
-.src{{font-size:16px;color:{t['ink2']};opacity:.85;margin-top:2px}}
+.cta{{text-align:center;font-weight:800;font-size:38px;color:{t['hot']};margin-top:2px}}
+.src{{font-size:24px;color:{t['ink2']};opacity:.85;margin-top:2px}}
 
 /* foot */
 .foot{{margin:auto -40px 0;position:relative;z-index:3}}
 .footbar{{background:linear-gradient(90deg,{t['footer'][0]},{t['footer'][1]});color:{t['footer_ink']};
-  display:flex;align-items:center;justify-content:center;gap:26px;padding:13px 26px;flex-wrap:wrap}}
-.footbar span{{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:600}}
-.footbar .ic{{width:24px;height:24px}}
+  display:flex;align-items:center;justify-content:center;gap:12px 30px;padding:14px 26px;flex-wrap:wrap}}
+.footbar span{{display:flex;align-items:center;gap:10px;font-size:30px;font-weight:600;white-space:nowrap}}
+.footbar .ic{{width:30px;height:30px;flex:0 0 auto}}
 .services{{background:#fff;display:flex;align-items:center;gap:8px;padding:12px 26px;border-top:1px solid {t['panel_line']}}}
-.svc{{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:{t['brand2']};text-align:center}}
-.svc .ic{{width:30px;height:30px}}
-.svc span{{font-family:'Poppins',sans-serif;font-size:13.5px;font-weight:600;color:{t['ink2']};line-height:1.12;max-width:118px}}
-.svtag{{flex:0 0 auto;font-weight:800;font-size:22px;color:{t['brand']};padding-left:14px;
+.svc{{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;color:{t['brand2']};text-align:center}}
+.svc .ic{{width:36px;height:36px}}
+.svc span{{font-family:'Poppins',sans-serif;font-size:24px;font-weight:600;color:{t['ink2']};line-height:1.14;
+  max-width:100%;overflow-wrap:anywhere;hyphens:auto}}
+.svtag{{flex:0 0 auto;font-weight:800;font-size:30px;color:{t['brand']};padding-left:14px;
   border-left:2px solid {t['panel_line']}}}
-.disc{{background:{t['panel_soft']};color:{t['ink2']};font-size:15px;text-align:center;padding:7px 26px}}
+.disc{{background:{t['panel_soft']};color:{t['ink2']};font-size:22px;text-align:center;padding:7px 26px}}
 """
 
 
@@ -455,8 +460,16 @@ def page(b, theme, t, size, base: Path):
 <div class="page{(' hasbleed bleed-' + ('left' if t.get('hero_side')=='left' else 'right')) if bleed else ''}">{pics}<div class="fit" id="fit">{head}
 <div class="body">{''.join(body)}</div></div>{foot}</div>
 <script>
- (function(){{
+ (async function(){{
    const fit=document.getElementById('fit'), page=fit.parentElement, foot=page.querySelector('.foot');
+   // Measure nothing until the Devanagari webfonts and every cut-out are in.
+   // Fitting against fallback metrics is fitting against a different poster:
+   // the footer measured short, the body was allowed to stay tall, and the
+   // address and phone ended up below the page edge once the real fonts
+   // arrived. Every poster the engine has made was fitted this way.
+   try {{ await document.fonts.ready; }} catch(e) {{}}
+   await Promise.all([...document.images].map(i => i.decode ? i.decode().catch(()=>{{}}) : null).filter(Boolean));
+   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
    const room=()=>page.clientHeight-foot.offsetHeight-{44 if not story else 46};
    // Only ever shrink: scaling up overflows the width, because the page is a
    // fixed canvas. Slack at the bottom is taken up by the body's own spacing.
@@ -470,8 +483,14 @@ def page(b, theme, t, size, base: Path):
        heroRow.style.marginBottom=(-10-up)+'px';
      }}
    }}
+   // A floor on shrinking. A poster is read at about 0.37x in a phone feed, so
+   // scaling the page down is the same as making the words unreadable - and it
+   // used to be allowed to go to 0.28. Below FLOOR the brief is simply carrying
+   // too much, and the renderer says so instead of shipping something nobody
+   // can read.
+   const FLOOR=0.88;
    let s=1;
-   for(let i=0;i<48 && fit.getBoundingClientRect().height>room();i++){{ s-=0.015; fit.style.transform='scale('+s+')'; }}
+   for(let i=0;i<48 && s>FLOOR && fit.getBoundingClientRect().height>room();i++){{ s-=0.015; fit.style.transform='scale('+s+')'; }}
    // transform:scale shrinks the picture but NOT the layout box, so the footer was
    // still pushed down by the full height and clipped off the page. Give back the
    // difference as negative margin.
@@ -481,19 +500,33 @@ def page(b, theme, t, size, base: Path):
    if(bl && head){{
      const need=bl.offsetHeight-52;
      head.style.minHeight=(need/s)+'px';
-     for(let i=0;i<40 && fit.getBoundingClientRect().height>room();i++){{
+     for(let i=0;i<40 && s>FLOOR && fit.getBoundingClientRect().height>room();i++){{
        s-=0.015; fit.style.transform='scale('+s+')'; head.style.minHeight=(need/s)+'px';
      }}
    }}
    const h0=fit.offsetHeight;
    if(s<0.999) fit.style.marginBottom=(-(h0*(1-s)))+'px';
+   // Leftover room is wasted room. Spread the blocks first, then let the cells
+   // themselves breathe, and only centre what is still over - an empty band
+   // down one side is what made these look unfinished.
    let slack=room()-fit.getBoundingClientRect().height;
-   if(s>0.999 && slack>24){{
-     fit.querySelector('.body').style.gap=Math.min(74,14+slack/4)+'px';
+   if(s>0.999 && slack>20){{
+     const body=fit.querySelector('.body');
+     body.style.gap=Math.min(120,14+slack/3)+'px';
      slack=room()-fit.getBoundingClientRect().height;
-     if(slack>20) fit.style.marginTop=Math.min(120,slack/2)+'px';   // centre what is left
+     if(slack>30){{
+       const cells=[...fit.querySelectorAll('.cell,.acell,.scell,.panel.list li')];
+       if(cells.length){{
+         const add=Math.min(26,Math.floor(slack/Math.max(3,cells.length/2)));
+         cells.forEach(c=>{{ c.style.paddingTop=add+'px'; c.style.paddingBottom=add+'px'; }});
+         slack=room()-fit.getBoundingClientRect().height;
+       }}
+     }}
+     if(slack>20) fit.style.marginTop=Math.min(120,slack/2)+'px';
    }}
-   document.body.dataset.scale=s.toFixed(3); document.body.dataset.ready='1';
+   document.body.dataset.scale=s.toFixed(3);
+   document.body.dataset.floored=(s<=FLOOR+0.001)?'1':'0';
+   document.body.dataset.ready='1';
  }})();
 </script></body></html>"""
 
@@ -517,7 +550,7 @@ def render(briefs, out, sizes=("feed", "story"), sheet=None, base=None):
             t = theme.get("v3")
             if not t: raise SystemExit(f"no v3 theme for {b['client']}")
             name = f'{b.get("date","")}_{b["client"]}_{b.get("type","post")}_{slug(b.get("slug") or b.get("title_en") or "poster")}'
-            scales = {}
+            scales, floored = {}, {}
             for size in sizes:
                 w, h = SIZES[size]
                 hp = work / f"{name}_{size}.html"
@@ -529,8 +562,13 @@ def render(briefs, out, sizes=("feed", "story"), sheet=None, base=None):
                 f = d / f"{name}_{size}.png"
                 pg.screenshot(path=str(f))
                 scales[size] = float(pg.evaluate("document.body.dataset.scale"))
+                floored[size] = pg.evaluate("document.body.dataset.floored") == "1"
                 pg.close(); made.append(f)
-            flag = " ⚠ tight" if min(scales.values()) < 0.78 else ""
+            # Floored means the fit hit its legibility limit and the content
+            # still did not go in: the brief is carrying too much and a person
+            # has to drop a point, not squint at it.
+            flag = (" ⚠ TOO MUCH CONTENT - drop a point from "
+                    + "/".join(k for k, v in floored.items() if v)) if any(floored.values()) else ""
             print(f'{name}: ok (' + ", ".join(f"{k} {v:.2f}" for k, v in scales.items()) + ")" + flag)
         br.close()
     if sheet:
