@@ -1,144 +1,141 @@
-# Moving to another Supabase project
+# Moving the database to another Supabase project
 
-Run everything here **on the studio PC**. It is the only machine that can
-reach both projects — neither the cloud session nor the desktop bridge can
-reach supabase.co at all.
+Everything here was written and tested on 1 December 2026, while moving
+`filmcraft-admin` (ref `jwxrohqrbskfvfswzqpw`, org "Orcrist OS", account
+susabhq@gmail.com) towards a project on a second account.
 
-Budget twenty minutes. The app keeps working on the old project until step 4,
-so there is no rush between steps.
-
----
-
-## 1. Schema — four pastes, no password needed
-
-The schema cannot go through the API; it has to run as SQL. Rather than share
-the database password, copy it out of the old project and into the new one.
-
-In the **old** project's SQL editor, run each of these in turn. Each returns a
-single cell: copy it, paste it into the **new** project's SQL editor, run it,
-then come back for the next.
-
-```sql
--- 1 of 4
-select array_to_string(array_agg(array_to_string(statements, E'\n') order by version), E'\n\n')
-from supabase_migrations.schema_migrations where version <= '20261129123504';
--- 2 of 4
-select array_to_string(array_agg(array_to_string(statements, E'\n') order by version), E'\n\n')
-from supabase_migrations.schema_migrations
-where version > '20261129123504' and version <= '20261129133625';
--- 3 of 4
-select array_to_string(array_agg(array_to_string(statements, E'\n') order by version), E'\n\n')
-from supabase_migrations.schema_migrations
-where version > '20261129133625' and version <= '20261130115232';
--- 4 of 4
-select array_to_string(array_agg(array_to_string(statements, E'\n') order by version), E'\n\n')
-from supabase_migrations.schema_migrations where version > '20261130115232';
-```
-
-Order matters: each batch builds on the one before. If a statement fails,
-stop and read it — do not skip ahead.
-
-One thing the migrations do **not** create is the storage bucket's public
-read policy if your new project starts from a different template. After the
-pastes, check Storage → `media` exists and is public.
-
-## 2. Rows and files
-
-```
-cd E:\FilmCraft\Projects
-python _tools\migrate.py --to https://NEWREF.supabase.co --key sb_secret_... --dry-run
-python _tools\migrate.py --to https://NEWREF.supabase.co --key sb_secret_...
-```
-
-It copies every table in foreign-key order, then every file in the `media`
-bucket, and rewrites the stored URLs from the old project ref to the new one.
-Safe to run twice — every write is an upsert on the primary key.
-
-Two things it deliberately does not carry:
-
-- **`members`** — those rows point at `auth.users`, and everyone's uuid will
-  be different on the new project. The `invites` table comes across, and the
-  sign-up trigger recreates each member the first time they sign in.
-- **`media_inbox`** — a transport buffer, worthless an hour later.
-
-Columns that recorded *who* did something (`edited_by`, `requested_by`,
-`author`, `cleared_by`, `actor`) are blanked for the same reason. The history
-stays; only the attribution on work done before the move is lost.
-
-## 3. Point everything at the new project
-
-- **Every machine**: `_tools\.secrets\sync.env` → new `SUPABASE_URL` and
-  `SUPABASE_SERVICE_KEY`.
-- **The app**: `SUPABASE_URL` and `SUPABASE_KEY` (the *publishable* key) in
-  `index.html`, then `python build.py`, then publish.
-- **The three scheduled tasks**: the project ref appears in each prompt in
-  `tools/prompts/`. Update and recreate them.
-- **`HANDOVER.md`**: the ref is quoted there too.
-
-## 4. Sign in again
-
-Each person signs in on the app with the same email. The invite trigger gives
-them their member row back, with the role the invite carries. Check Team
-afterwards and re-tick anyone's clinic list.
-
-## 5. Afterwards
-
-Roll the old project's service key if it was ever shared, and pause or delete
-the old project once a day has passed with no complaints.
+Read "Do you actually need to move?" first. The move is real work and most of
+the reasons people reach for it turn out to be solved by something smaller.
 
 ---
 
-# Two people, two machines, one system
+## Do you actually need to move?
 
-This is what the move is for, so it is worth being precise about what is
-shared and what is not.
+The move exists to let a second person work on the same system from their own
+machine. Three different kinds of access get confused with each other, and only
+one of them needs anything from Supabase's dashboard:
 
-**Shared:** the database, the storage bucket, the app. Both people see every
-video, poster, caption and check, and can review each other's work.
+| What the second person wants | What they need | Needs a Supabase account? |
+|---|---|---|
+| See the videos and posters, review and comment, start new work in the app | a row in `invites` with their email | **No** |
+| Run the toolchain on their machine: sync, scaffold, posters, uploads | `SUPABASE_SERVICE_KEY` in their `sync.env` | **No** |
+| Point their own Claude's Supabase connector at the database, change the schema | membership of the org that owns the project | Yes |
 
-**Not shared:** the archive folders. Each machine keeps its own `Projects`
-folder holding only the clinics it works on. This is deliberate.
+So a colleague can do the whole job - generate videos and posters, have them
+appear for both of you - with an invite row and a service key, and never touch
+the Supabase dashboard at all. If dashboard access is genuinely wanted, the
+cheap answer is to invite them to the existing organisation
+(`Dashboard → the org → Team → Invite members`; the free plan allows it), which
+keeps every URL, key, row and file exactly as it is.
 
-### Why the archive is not shared
+Move the project only when the database has to **belong** to a different
+account. Note the cost of that: whoever ends up owning it is the only one who
+can change the schema afterwards.
 
-`progress.json` is a single mutable file that `new_video.py`, `scaffold.py`
-and `progress.py` all write to. Sync the same copy between two machines and
-Drive will produce conflicted copies, and the running numbers in folder names
-will collide. Keep one per machine.
+---
 
-The database is what makes the system shared, not the folder.
+## What moves, and what cannot
 
-### Setting it up
+| | |
+|---|---|
+| Schema | `supabase/schema.sql` - every migration in one file |
+| Rows | copied table by table, in foreign-key order |
+| Storage (76 files, ~128 MB) | **not copied** - re-uploaded from this machine, see below |
+| Users (`auth.users`) | **cannot move.** Everyone signs in again and the `claim_invite` trigger rebuilds their `members` row from `invites` |
+| Columns recording *who* did something | blanked, because they point at user ids that no longer exist |
 
-On each machine, in `_tools\.secrets\sync.env`:
+`members` and `media_inbox` are deliberately not copied: the first is rebuilt
+on first sign-in, the second is a transport buffer that is empty between runs.
+
+---
+
+## 1. Schema
+
+`supabase/schema.sql` in this repo is the whole structure in one file: tables,
+enums, row-level security, the `private` helper functions, the triggers and the
+`media` storage bucket. It is verified two ways - it replays clean into an empty
+Postgres, and the structural fingerprint of the result (222 columns, 59
+constraints, 12 functions, 62 indexes, 61 policies, 14 triggers) md5-matches
+the live project exactly.
+
+Open the **new** project's SQL editor, paste the file, run it once. It is not
+idempotent - run it against an empty project only.
+
+It ends by inserting the admin invites. Check the email list at the bottom
+before running it, because that list decides who can get in.
+
+## 2. Rows
 
 ```
-SUPABASE_URL=https://NEWREF.supabase.co
-SUPABASE_SERVICE_KEY=sb_secret_...
-FILMCRAFT_CLINICS=APL                       # that machine's clinics
+python _tools\migrate.py --to https://<new-ref>.supabase.co --key <new secret key> --dry-run
 ```
 
-`FILMCRAFT_CLINICS` is what stops the two machines treading on each other:
-without it, both would build folders for videos started for the other's
-clinics. Leave it out only on a single-machine setup.
+Drop `--dry-run` when the counts look right. It walks the tables in
+foreign-key order, blanks the auth-user columns, rewrites the old project ref
+wherever it appears inside a stored value, and upserts - so it is safe to run
+twice, and safe to run again later to catch anything added in between.
 
-Then `install_tasks.cmd` (or `.command` on a Mac) on each.
+It must run on a machine that can reach both projects. The studio PC can; the
+Linux helper VM and the cloud session cannot (their egress proxy refuses
+`*.supabase.co`), which is also why the schema goes in through the dashboard.
 
-### What happens then
+## 3. Storage
 
-- Each machine's sync scans **its own** folders and ingests them. The ingest
-  upserts by folder name and never deletes, so neither machine can remove or
-  overwrite the other's work.
-- Each uploads its own thumbnails and review copies; the relay table has a
-  ten-minute claim so two machines cannot both spend bandwidth on one file.
-- Each writes its own row to `workers`, so Settings → Machines shows both,
-  with how long ago each reported.
-- A video started in the app is scaffolded by whichever machine owns that
-  clinic, and nobody else.
+Nothing is copied between the projects. Every row stores a whole public URL, so
+once `sync.env` points at the new project, `media_sync.py` notices that the
+posters and thumbnails point at a host it is not talking to, and uploads them
+again from the originals that never left this machine: `_assets\_uploaded`, the
+Drive library, and each video's `04-final`. Where an original is genuinely gone
+it clears the dead link instead, so `--thumbs --previews` can rebuild it from
+the master.
 
-### The service key, honestly
+That means step 3 is just: finish step 4, then wait for the next sync (it runs
+every 15 minutes), or run `_tools\run_sync.cmd` once to see it happen.
 
-Both machines need it, because the sync writes through it and it bypasses
-row-level security. That is a co-owner level of trust, not a teammate level.
-It belongs in `sync.env` on each machine and nowhere else — never in a chat,
-an issue or a commit. If either of you leaves, roll it and update both files.
+## 4. Repoint everything
+
+| Where | What |
+|---|---|
+| `_tools\.secrets\sync.env` on **each** machine | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` |
+| `index.html` lines 190-191 | `SUPABASE_URL`, `SUPABASE_KEY` (the *publishable* key, not the secret) |
+| `python build.py` then push | so the live app at ga1il3e.github.io picks it up |
+| `_tools\prompts\*.txt` | the three scheduled-task prompts name the project |
+| `HANDOVER.md` | the access table |
+
+Then **roll the old secret key** in the old project, and roll the new one if it
+has been pasted anywhere it should not live.
+
+## 5. Check it
+
+```
+python _tools\backup.py                 # writes a dated dump; refuses to write an empty one
+python work\check.py                    # walks 11 routes of the live app and clicks things
+```
+
+Open the app, sign in, and confirm a poster thumbnail actually renders - that is
+the one thing that proves storage, the row and the policy all agree.
+
+---
+
+## Two machines on one database
+
+This already works and needs no coordination service. The sync upserts by
+folder and never deletes, the relay table hands out claims so two machines
+cannot spend bandwidth on the same file, and each machine writes its own row to
+`workers`, which is what Settings → Machines shows.
+
+Two things need care:
+
+**Set `FILMCRAFT_CLINICS` on each machine.** Without it both machines try to
+build folders for every clinic and race for the next folder number.
+
+```
+FILMCRAFT_CLINICS=APL                                          # the MacBook
+FILMCRAFT_CLINICS=Pokhara-Gastro,Kesar-Medispa,Gandaki-Health-Care   # the studio PC
+```
+
+**Do not Drive-sync the `Projects` folder between the two machines.** The
+database is what is shared. `progress.json` is a single mutable file that three
+tools write to, and two machines editing it through Drive produces conflicted
+copies and colliding folder numbers. Each machine keeps its own archive; the
+Drive library (finished files only) is the part that is shared.
