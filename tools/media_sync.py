@@ -184,16 +184,116 @@ def drain_inbox(db, host=None):
     return done
 
 
+def rehome(db, projects: Path, assets: Path, drive):
+    r"""Put the media back after the database moves to another Supabase project.
+
+    Every row stores a whole public URL, so the day SUPABASE_URL changes, every
+    poster, thumbnail and preview in the app points at a project this key can no
+    longer write to and may not be able to read for long. Nothing has to be
+    copied between the two projects to fix that: the originals never left this
+    machine. They are in _assets\_uploaded (where retire() put them), in the
+    Drive library, and in each video's 04-final. So the repair is to upload them
+    again under the same key and patch the row.
+
+    Where an original really is gone, the dead URL is cleared instead, which is
+    what lets --thumbs and --previews rebuild it from the master on the next run.
+    """
+    host = db.url.split("//", 1)[-1].strip("/")
+    done = assets / "_uploaded"
+    n = 0
+    lost = []
+
+    def foreign(u):
+        return bool(u) and host not in u
+
+    def put(table, rid, field, src, key):
+        nonlocal n
+        try:
+            url = db.upload(src, key)
+            db.patch(table, rid, {field: url})
+            n += 1
+            print(f"re-homed {table} {str(rid)[:8]} {field}")
+        except Exception as e:
+            print(f"  could not re-home {table} {str(rid)[:8]} {field}: {type(e).__name__}: {e}")
+
+    def give_up(table, rid, field, what):
+        lost.append(what)
+        try:
+            db.patch(table, rid, {field: None})
+        except Exception:
+            pass
+
+    try:
+        posters = req(f"{db.url}/rest/v1/posters?select=id,feed_url,story_url,"
+                      f"feed_file_name,story_file_name", headers=db.h) or []
+    except RuntimeError as e:
+        print(" ", e); posters = []
+    for p in posters:
+        for size in ("feed", "story"):
+            if not foreign(p.get(f"{size}_url")): continue
+            src = done / f'poster_{p["id"]}_{size}.png'
+            if not src.is_file() and drive:
+                nm = p.get(f"{size}_file_name")
+                hits = list(drive.glob(f"*/Posters/{nm}")) if nm else []
+                if hits: src = hits[0]
+            if src.is_file(): put("posters", p["id"], f"{size}_url", src, f'posters/{p["id"]}-{size}.png')
+            else: give_up("posters", p["id"], f"{size}_url", f'poster {str(p["id"])[:8]} {size}')
+
+    try:
+        videos = req(f"{db.url}/rest/v1/videos?select=id,thumb_url,preview_url", headers=db.h) or []
+    except RuntimeError as e:
+        print(" ", e); videos = []
+    for v in videos:
+        if foreign(v.get("thumb_url")):
+            src = done / f'thumb_{v["id"]}.jpg'
+            if src.is_file(): put("videos", v["id"], "thumb_url", src, f'thumbs/{v["id"]}.jpg')
+            else: give_up("videos", v["id"], "thumb_url", f'thumbnail {str(v["id"])[:8]}')
+        if foreign(v.get("preview_url")):
+            src = done / f'prev_{v["id"]}.mp4'
+            if src.is_file(): put("videos", v["id"], "preview_url", src, f'previews/{v["id"]}.mp4')
+            else: give_up("videos", v["id"], "preview_url", f'preview {str(v["id"])[:8]}')
+
+    try:
+        jobs = req(f"{db.url}/rest/v1/asset_jobs?select=id,result_url", headers=db.h) or []
+    except RuntimeError as e:
+        print(" ", e); jobs = []
+    for j in jobs:
+        if not foreign(j.get("result_url")): continue
+        hits = sorted(assets.glob(f'*/Assets/{j["id"]}.*'))
+        if hits: put("asset_jobs", j["id"], "result_url", hits[0], f'assets/{hits[0].name}')
+        else: give_up("asset_jobs", j["id"], "result_url", f'asset {str(j["id"])[:8]}')
+
+    if n: print(f"re-homed {n} file(s) into {host}")
+    if lost:
+        print(f"  {len(lost)} had no original left here; their links were cleared so "
+              f"--thumbs/--previews can rebuild them: " + ", ".join(lost[:6])
+              + (" ..." if len(lost) > 6 else ""))
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--thumbs", action="store_true", help="make missing video thumbnails with ffmpeg first")
     ap.add_argument("--previews", action="store_true",
                     help="also make 720p review copies so the app can play them without Drive")
     ap.add_argument("--max-preview-mb", type=int, default=28)
+    ap.add_argument("--no-rehome", action="store_true",
+                    help="skip the check for media still pointing at a previous Supabase project")
     a = ap.parse_args()
     env = load_env(); db = DB(env)
     projects = fcenv.find_projects(env.get("FILMCRAFT_PROJECTS"))
     assets = projects / "_assets"; up = assets / "upload"; up.mkdir(parents=True, exist_ok=True)
+
+    drive = fcenv.find_drive(env.get("FILMCRAFT_DRIVE"))
+
+    # Before anything else: if the database has been pointed at a different
+    # Supabase project, every stored URL is now dead. Fix that first, or the
+    # work below uploads into a bucket whose links nobody can see.
+    if not a.no_rehome:
+        try:
+            rehome(db, projects, assets, drive)
+        except Exception as e:
+            print(f"  re-home check skipped: {type(e).__name__}: {e}")
 
     if a.thumbs:
         rows = req(f"{db.url}/rest/v1/videos?select=id,client_id,folder,thumb_url", headers=db.h) or []
@@ -251,7 +351,6 @@ def main():
             print(f"  skipped asset {jid[:8]}: {type(e).__name__}: {e}")
 
     # posters sitting in the Drive library (once Drive for desktop is mirrored)
-    drive = fcenv.find_drive(env.get("FILMCRAFT_DRIVE"))
     mounted = drive is not None
     if mounted:
         try:
