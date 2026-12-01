@@ -6,7 +6,7 @@ right means nothing is ever broken for long.
 
 | | What | Where it lives | How it moves |
 | --- | --- | --- | --- |
-| 1 | **The code** | GitHub `Ga1il3e/filmcraft-studio` (private) | add a collaborator — nothing to copy |
+| 1 | **The code** | GitHub `Ga1il3e/filmcraft-studio` (**public**) | add a collaborator for write access |
 | 2 | **The data** | Supabase project `Film-Craft` | invite the new account to the org |
 | 3 | **The archive** | `E:\FilmCraft` on the studio PC | Google Drive, or a disk |
 | 4 | **The Claude side** | this account | **does not transfer — rebuild it** |
@@ -18,12 +18,24 @@ the archive carry on working while you are logged out.
 
 ## 1. The code — GitHub
 
-Repo **`Ga1il3e/filmcraft-studio`**, private.
+Repo **`Ga1il3e/filmcraft-studio`**, **public** — anyone can read it, and a
+free GitHub account cannot serve Pages from a private repo, so it has to stay
+that way while the app is hosted this way. Checked 1 Dec 2026: the raw files
+answer without any credentials.
+
+That is fine for the code and is how the live app is served, but be deliberate
+about it: the clinic photographs, the brand assets, every poster brief and all
+the production notes are in here and are world-readable. Nothing that is a
+secret is (`.gitignore` covers `work/` and `node_modules/`; `sync.env` lives
+outside the repo entirely), but "not secret" and "meant to be public" are not
+the same thing. If the clinics would object, the options are a private repo
+with the site hosted elsewhere, or moving the client material out of the repo.
+
 Branch `main` is the source; branch `gh-pages` is what the live site serves.
 Live at **https://ga1il3e.github.io/filmcraft-studio/**
 
-Add the new account and the friend as collaborators (Settings → Collaborators).
-That is the whole step. The repo holds everything that matters: the app, the
+Anyone can clone it already. Add the new account and the friend as
+collaborators (Settings → Collaborators) so they can **push**. The repo holds everything that matters: the app, the
 poster engine, the clinic photographs, the machine tools, and every doc.
 
 **No secret is in the repo and none ever should be.** `.gitignore` covers
