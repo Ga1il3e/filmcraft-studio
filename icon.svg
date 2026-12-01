@@ -1,1 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfeee0"/><stop offset=".5" stop-color="#6cc6ef"/><stop offset="1" stop-color="#3fcaa6"/></linearGradient><radialGradient id="h" cx="50%" cy="45%"><stop offset=".55" stop-color="#fff"/><stop offset=".78" stop-color="#c9f2a6"/><stop offset="1" stop-color="#7fd05a"/></radialGradient></defs><rect width="128" height="128" rx="28" fill="url(#g)"/><circle cx="64" cy="64" r="40" fill="url(#h)"/><path d="M54 46v36l28-18z" fill="#2f7d32"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d1b63"/><stop offset=".5" stop-color="#173072"/><stop offset="1" stop-color="#0a5d63"/></linearGradient>
+  <radialGradient id="glow" cx="28%" cy="18%" r="80%"><stop offset="0" stop-color="#8fe9ff" stop-opacity=".34"/><stop offset=".6" stop-color="#8fe9ff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="blade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bfe3ff"/></linearGradient>
+  <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f8ff"/><stop offset="1" stop-color="#9fd8ff"/></linearGradient>
+  <linearGradient id="play" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3ff8f"/><stop offset="1" stop-color="#36d3a3"/></linearGradient>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#020818" flood-opacity=".5"/></filter>
+ </defs>
+ <rect width="1024" height="1024" fill="url(#bg)"/>
+ <rect width="1024" height="1024" fill="url(#glow)"/>
+ <g transform="translate(512 512) scale(1.12)" filter="url(#sh)">
+  <circle r="256" fill="#16306a"/>
+  <path d="M102.2 -59.0 L248.7 25.6 A250 250 0 0 1 102.2 228.2 L102.2 59.0 Z" fill="url(#blade)" fill-opacity="0.98" stroke="#16306a" stroke-width="7" stroke-linejoin="round"/>
+<path d="M102.2 59.0 L102.2 228.2 A250 250 0 0 1 -146.5 202.6 L0.0 118.0 Z" fill="url(#blade)" fill-opacity="0.78" stroke="#16306a" stroke-width="7" stroke-linejoin="round"/>
+<path d="M0.0 118.0 L-146.5 202.6 A250 250 0 0 1 -248.7 -25.6 L-102.2 59.0 Z" fill="url(#blade)" fill-opacity="0.9" stroke="#16306a" stroke-width="7" stroke-linejoin="round"/>
+<path d="M-102.2 59.0 L-248.7 -25.6 A250 250 0 0 1 -102.2 -228.2 L-102.2 -59.0 Z" fill="url(#blade)" fill-opacity="0.72" stroke="#16306a" stroke-width="7" stroke-linejoin="round"/>
+<path d="M-102.2 -59.0 L-102.2 -228.2 A250 250 0 0 1 146.5 -202.6 L0.0 -118.0 Z" fill="url(#blade)" fill-opacity="0.86" stroke="#16306a" stroke-width="7" stroke-linejoin="round"/>
+<path d="M0.0 -118.0 L146.5 -202.6 A250 250 0 0 1 248.7 25.6 L102.2 -59.0 Z" fill="url(#blade)" fill-opacity="0.8" stroke="#16306a" stroke-width="7" stroke-linejoin="round"/>
+  <circle r="272" fill="none" stroke="url(#ring)" stroke-width="26"/>
+  <path d="M-30 -56 L62 0 L-30 56 Z" fill="url(#play)" stroke="url(#play)" stroke-width="24" stroke-linejoin="round"/>
+ </g>
+</svg>
