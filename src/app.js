@@ -651,9 +651,7 @@ function Lightbox({ p, me, onClose, onChanged }) {
     <div class="row"><h3 class="sp" style="margin:0">${p.headline || p.topic}</h3><button class="btn sm" onClick=${onClose} aria-label="Close">✕</button></div>
     <p class="meta">${CLIENT_NAME[p.client_id]} · ${fmtDate(p.post_date)} ${bs(p.post_date)} · ${TYPE_LABEL[p.poster_type] || p.poster_type || ''}</p>
     <div class="row" style="margin:8px 0 14px"><${St} s=${p.status}/><span class="sp"></span><div class="tabs" style="margin:0"><button class=${size === 'feed' ? 'on' : ''} onClick=${() => setSize('feed')}>Feed 4:5</button><button class=${size === 'story' ? 'on' : ''} onClick=${() => setSize('story')}>Story 9:16</button></div></div>
-    <p class="meta" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <${DL} url=${j.result_url} driveId=${id} name=${'asset-' + j.id.slice(0, 8) + '.png'} label="Download"/>
-      ${id && html`<a class="btn sm" href=${'https://drive.google.com/file/d/' + id + '/view'} target="_blank" rel="noopener">Open in Drive</a>`}</p>
+    ${id && html`<p class="meta"><a href=${'https://drive.google.com/file/d/' + id + '/view'} target="_blank" rel="noopener">Open this size in Drive</a></p>`}
     ${p.checks && html`<div class="card" style="padding:10px 14px;margin:8px 0;background:rgba(255,214,120,.35)"><b style="font-size:14px">Check before posting</b>${p.checks.split('\n').filter(Boolean).map(c => html`<div style="font-size:14px">• ${c}</div>`)}</div>`}
     ${edit ? html`<label>Headline</label><input value=${edit.headline || ''} onInput=${e => setEdit({ ...edit, headline: e.target.value })}/>
       <label>Facebook</label><textarea style="min-height:120px" value=${edit.caption_facebook || ''} onInput=${e => setEdit({ ...edit, caption_facebook: e.target.value })}></textarea>
@@ -735,7 +733,12 @@ function Jobs({ client, me }) {
   const rows = d.filter(j => !f || j.status === f);
   const counts = {}; d.forEach(j => counts[j.status] = (counts[j.status] || 0) + 1);
   async function set(j, status, extra = {}) { await q(sb.from('asset_jobs').update({ status, ...extra }).eq('id', j.id)); reload(); }
-  const res = j => (j.result_url || j.result_drive_file_id) ? (j.kind === 'image' ? html`<img src=${j.result_url || dimg(j.result_drive_file_id, 400)} style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000" alt=""/>` : html`<a class="btn sm" href=${j.result_url || ('https://drive.google.com/file/d/' + j.result_drive_file_id + '/view')} target="_blank" rel="noopener">Open result</a>`)
+  const res = j => (j.result_url || j.result_drive_file_id) ? html`<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+      ${j.kind === 'image'
+        ? html`<img src=${j.result_url || dimg(j.result_drive_file_id, 400)} style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000" alt=""/>`
+        : html`<a class="btn sm" href=${j.result_url || ('https://drive.google.com/file/d/' + j.result_drive_file_id + '/view')} target="_blank" rel="noopener">Open result</a>`}
+      <${DL} url=${j.result_url} driveId=${j.result_drive_file_id} label="Download"
+        name=${`${j.client_id || 'asset'}-${j.id.slice(0, 8)}.${j.kind === 'image' ? 'png' : j.kind === 'voice' ? 'wav' : 'mp4'}`}/></div>`
     : j.result_drive_path ? html`<span class="meta" title=${(j.result_meta && j.result_meta.local_path) || j.result_drive_path}>${j.result_meta && j.result_meta.staged_local ? 'Made, waiting on the PC for Drive' : 'Saved on the PC, linking to Drive…'}</span>` : html`<div class="player" style="width:120px;aspect-ratio:16/9;border-radius:10px;font-size:12px">${j.status === 'queued' ? (j.provider === 'google-flow' ? 'Waiting for the art run' : 'Waiting for the PC worker') : j.status === 'running' ? 'Generating…' : '—'}</div>`;
   return html`<div class="row"><h2 class="sp">AI studio</h2>${admin && html`<button class="btn pri" onClick=${() => setNw({ kind: 'image', purpose: 'poster_hero', client_id: client || 'APL' })}>Ask for an asset</button>`}</div>
    <p class="sub">Say what you need in plain words. The daily art run turns it into a proper prompt — the poster recipe and the clinic's art style, so you do not have to hold either in your head — then draws it in Google Flow at no credit cost. Clips and voices are made by the worker on the clinic PC.</p>
