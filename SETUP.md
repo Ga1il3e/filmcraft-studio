@@ -53,7 +53,7 @@ staged assets. Nothing in `E:\FilmCraft` is moved or deleted — files are copie
 Drive file ids are linked once a day by the cloud task at 04:17. For linking every 5 minutes:
 1. https://script.google.com → **New project**, name it "FilmCraft Drive IDs".
 2. Replace the code with `_tools\drive_ids.gs`.
-3. ⚙️ **Project Settings → Script properties**: `SUPABASE_URL` = `https://jwxrohqrbskfvfswzqpw.supabase.co`,
+3. ⚙️ **Project Settings → Script properties**: `SUPABASE_URL` = `https://qvxnjgboryymjotclvoz.supabase.co`,
    `SUPABASE_SERVICE_KEY` = the secret key (from `_tools\.secrets\sync.env`),
    `LIBRARY_FOLDER_ID` = `1S1MtGeV8QskBTyhP8vXxY9nUj3T8CdM4`.
 4. Choose the function **installTrigger** → **Run** → allow the permissions.

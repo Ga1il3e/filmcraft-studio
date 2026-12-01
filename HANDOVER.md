@@ -7,7 +7,7 @@ right means nothing is ever broken for long.
 | | What | Where it lives | How it moves |
 | --- | --- | --- | --- |
 | 1 | **The code** | GitHub `Ga1il3e/filmcraft-studio` (private) | add a collaborator — nothing to copy |
-| 2 | **The data** | Supabase project `filmcraft-admin` | invite the new account to the org |
+| 2 | **The data** | Supabase project `Film-Craft` | invite the new account to the org |
 | 3 | **The archive** | `E:\FilmCraft` on the studio PC | Google Drive, or a disk |
 | 4 | **The Claude side** | this account | **does not transfer — rebuild it** |
 
@@ -32,7 +32,7 @@ secrets file without any values.
 
 ## 2. The data — Supabase
 
-Project **`filmcraft-admin`**, ref `jwxrohqrbskfvfswzqpw`, region ap-south-1,
+Project **`Film-Craft`**, ref `qvxnjgboryymjotclvoz`, region ap-south-1,
 org `ybejjbbfrhdircewhkqn`, free plan.
 
 - The **publishable key** is already in the app's source and is meant to be

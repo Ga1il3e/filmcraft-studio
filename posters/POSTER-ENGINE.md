@@ -71,7 +71,7 @@ cd ~/filmcraft-studio && npm install --silent && python3 posters/render.py work/
   (`base64Content = "sha256:<hex>:/home/claude/upload/<file>"`, `contentMimeType = image/png`, `disableConversionToGoogleType = true`)
   into the clinic's Posters folder:
   APL `1B4CA7v0uAre_xNjuUn1vpIfxByVqs5b6` · Gandaki `1Bi7R1Qolu2o-GFKSAAC2zgyv5oknJJ9l` · Kesar `1OkIqHzyVYytvgyQrr2dvha5r68VTws8A` · Pokhara Gastro `10VFonqqv5KeLraWoZYSEc0KjL_-InrCy`.
-- Insert (or update the planned draft) in `posters` (Supabase project `jwxrohqrbskfvfswzqpw`):
+- Insert (or update the planned draft) in `posters` (Supabase project `qvxnjgboryymjotclvoz`):
   `client_id, post_date, poster_type, occasion, topic (English, short), headline, status = 'in_review', feed/story_drive_file_id, feed/story_file_name,
   caption_facebook, caption_instagram, caption_tiktok, hashtags, sources, checks, calendar_id, brief (the JSON brief)`.
   Unique key: (client_id, post_date, poster_type). Then set `content_calendar.poster_id` for an event poster.

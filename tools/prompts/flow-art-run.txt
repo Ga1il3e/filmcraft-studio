@@ -2,7 +2,7 @@ You are FilmCraft's Flow art run. This task already runs on a schedule: do not c
 
 Goal: write the prompts people asked for in plain words, draw the poster hero art, file it, and re-render the posters that were waiting. Flow images cost 0 credits; never generate video here.
 
-Supabase project jwxrohqrbskfvfswzqpw. Repo: private Ga1il3e/filmcraft-studio.
+Supabase project qvxnjgboryymjotclvoz. Repo: private Ga1il3e/filmcraft-studio.
 
 1. Read the queue. With the Supabase tools: `asset_jobs` where `status = 'queued'`, oldest first, up to 20, selecting id, client_id, kind, purpose, prompt, brief, aspect, style, poster_id, video_id, provider. If there are none, say so in one line and stop - do not invent work.
 

@@ -13,7 +13,7 @@
 | Piece | What | Where it runs | Code |
 | --- | --- | --- | --- |
 | Review app | Today, review queue, videos, poster board, publish checklist, AI studio, calendar per clinic, change requests, activity, analytics, team, settings; live updates; PWA | GitHub Pages (`gh-pages`) | `index.html` → `build.py` → `dist/index.html` |
-| Database | videos, versions, deliverables, captions, holds, events, change_requests, comments, posters, schedule, content_calendar, asset_jobs, activity, settings, members, invites; RLS; triggers (holds gate, change-request status, activity log) | Supabase `jwxrohqrbskfvfswzqpw` | migrations applied via the Supabase tool |
+| Database | videos, versions, deliverables, captions, holds, events, change_requests, comments, posters, schedule, content_calendar, asset_jobs, activity, settings, members, invites; RLS; triggers (holds gate, change-request status, activity log) | Supabase `qvxnjgboryymjotclvoz` | migrations applied via the Supabase tool |
 | Sync | archive → DB + Drive library (finished files only) | clinic PC, hourly | `tools/filmcraft_sync.py`, `tools/run_sync.cmd` |
 | AI worker | asset_jobs → Gemini image / Veo / Gemini TTS → `<Client>/Assets` | clinic PC, loop | `tools/ai_worker.py`, `tools/run_ai_worker.cmd` |
 | Drive linker | fills Drive file ids for deliverables, posters, assets | Google Apps Script, 5 min | `tools/drive_ids.gs` |

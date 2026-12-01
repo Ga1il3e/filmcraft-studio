@@ -1,7 +1,7 @@
 
 ## FilmCraft Studio, change requests and the AI asset queue (added 29 Nov 2026)
 
-**FilmCraft Studio** (https://ga1il3e.github.io/filmcraft-studio/) is the internal review app. Its database is Supabase project `jwxrohqrbskfvfswzqpw` (use the Supabase tool). Every skill does three things with it:
+**FilmCraft Studio** (https://ga1il3e.github.io/filmcraft-studio/) is the internal review app. Its database is Supabase project `qvxnjgboryymjotclvoz` (use the Supabase tool). Every skill does three things with it:
 
 1. **Start of a session:** read open change requests for the clinic and act on them first:
    `select cr.id, v.folder, v.title, cr.body, cr.timecode_s from change_requests cr join videos v on v.id = cr.video_id where cr.status in ('open','in_progress') and v.client_id = '<Client>'`.

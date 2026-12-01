@@ -9,7 +9,7 @@ Only finished deliverables leave the PC. Sources, builds and old versions stay i
   python filmcraft_sync.py run   (scan + push + copy)
 
 Settings come from %USERPROFILE%\\.filmcraft\\sync.env (never put keys inside E:\\FilmCraft):
-  SUPABASE_URL=https://jwxrohqrbskfvfswzqpw.supabase.co
+  SUPABASE_URL=https://qvxnjgboryymjotclvoz.supabase.co
   SUPABASE_SERVICE_KEY=...        (Supabase dashboard -> Project settings -> API keys -> secret key)
   FILMCRAFT_PROJECTS=E:\\FilmCraft\\Projects
   FILMCRAFT_DRIVE=G:\\My Drive\\FilmCraft-Library
