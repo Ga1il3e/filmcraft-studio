@@ -84,7 +84,26 @@ unreadable, and the reason the first posters looked like icons with captions.
   in the hero zone until the hero art arrives.
 - A poster with no `img` anywhere reads as a generic template. Generate the spots.
 
-## 3. Art — Claude directs, Nano Banana draws (through Flow)
+## 3. Art — the clinic's own photographs first, Flow only for the rest
+
+**Read `posters/brand-assets.md` before writing a single art prompt.** The four
+clinics have 72 photographs of their own doctors, buildings, signboards and
+reception areas sitting in their template folders. For a long time the engine
+generated stand-ins while Dr. Shankar Baral's portrait sat unused two folders
+away. That is the first thing to check, every run:
+
+1. Is the subject in `posters/brand-assets.md`? Use it.
+2. Is there a ready cut-out in `posters/examples/people/` or `examples/spots/`?
+   Use it.
+3. Only then write a prompt — and only for what genuinely cannot be
+   photographed: a symptom scene, a 3D object, a patient who must not be a real
+   person.
+
+A real doctor on their own clinic's poster is worth more than any render, and
+the clinic recognises their own front door. Never put a generated doctor on a
+Pokhara Gastro poster.
+
+### 3b. Generating what is left — Nano Banana through Flow
 
 **Google Flow is the art route, not the Gemini API.** Image generation on the Gemini
 API has no free tier at all — a free-tier key answers `limit: 0` for

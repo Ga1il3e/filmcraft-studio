@@ -7,7 +7,8 @@ clinics recognise their own people.
 
 | file | who | clinic |
 | --- | --- | --- |
-| dr-shankar-baral.png | Dr. Shankar Baral, the lead doctor | Pokhara-Gastro |
+| dr-shankar-baral.png | Dr. Shankar Baral, white coat, arms crossed | Pokhara-Gastro |
+| dr-shankar-baral-suit.png | Dr. Shankar Baral, grey suit, hands clasped | Pokhara-Gastro |
 
 Place one with `"bleed": {"art": "posters/examples/people/<file>", "cut": true}`.
 `cut` tells the engine it is a figure standing on the page, not a photograph to
