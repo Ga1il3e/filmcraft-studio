@@ -1,63 +1,117 @@
-# FilmCraft on a Mac
+# FilmCraft on the MacBook
 
-There are two levels here. Most people only need the first.
+Two levels. Reviewing needs nothing installed. Producing needs an afternoon.
+
+---
 
 ## 1. Reviewing and approving — nothing to install
 
 The studio is a web page: **https://ga1il3e.github.io/filmcraft-studio/**
 
-Open it in Safari or Chrome, sign in with the email you were invited on, and you
-can do everything the Windows PC can do in the app: watch review copies, approve
-or send back videos, edit captions, approve posters, mark posts as published.
-It works the same on a phone. Share → Add to Home Screen (or Chrome → Install)
-puts it on the dock or home screen like an app.
+**The first time, use "Create account", not "Sign in."** The database moved to a
+new Supabase project on 1 December 2026 and accounts do not travel between
+projects. Sign up with the email you were invited on and the right role is
+restored automatically. You will get a confirmation email; click the link.
+
+After that: watch review copies, approve or send back videos, edit captions,
+approve posters, mark posts as published. It works the same on a phone — Share →
+Add to Home Screen.
 
 Nothing below is needed for this.
 
-## 2. Running the toolchain — only if this Mac also produces
+---
 
-A second machine can make thumbnails, review copies and AI clips, sync the
-archive and write backups, exactly as the studio PC does. Set it up only if
-this Mac holds project files of its own; two machines syncing the *same* folder
-is not useful.
+## 2. Producing on this Mac
+
+### What this Mac is responsible for
+
+**APL only.** The studio PC keeps Pokhara Gastro, Kesar Medispa and Gandaki.
+That split is not a convention, it is enforced by one line in `sync.env`
+(step 4) — without it both machines try to build folders for the same clinic
+and race for the next folder number.
+
+> **Never put `Projects` in a shared Drive folder.** The database is what is
+> shared. `progress.json` is a single file that three tools write to; two
+> machines editing it through Drive gives you conflicted copies and colliding
+> folder numbers. Each machine keeps its own archive.
 
 ### Install
 
-1. **Python 3 and ffmpeg.** In Terminal:
+1. **Homebrew, Python, ffmpeg.** In Terminal:
    ```
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
    brew install python ffmpeg
    ```
-   (Skip the first line if you already have Homebrew.)
+   (Skip the first line if Homebrew is already there.)
 
-2. **The project folder.** Put `Projects` wherever you keep work — say
-   `~/FilmCraft/Projects`. The tools find themselves: they take the folder they
-   sit in, so no path needs editing. It must contain `_tools/` and the clinic
-   folders.
+2. **The code.**
+   ```
+   git clone https://github.com/Ga1il3e/filmcraft-studio ~/filmcraft-studio
+   ```
+   Public, so this works without credentials. Ask Susab for collaborator access
+   when you need to push.
 
-3. **Secrets.** Copy `_tools/.secrets/sync.env` from the Windows PC (or ask for
-   it) into the same place here. It holds the Supabase URL and service key.
-   Never commit it, never put it in a client folder.
+3. **The archive.** You need APL's working files, which are not in the repo:
+   - `Projects/APL/` — the project folders
+   - `Projects/_tools/` — the toolchain
+   - `_APL-Template/` — the template the films are built from
 
-4. **Make the launchers runnable**, once:
+   They come over Google Drive (the library is shared with the freelance
+   account). Put them at `~/FilmCraft/Projects` and `~/FilmCraft/_APL-Template`.
+   The tools locate themselves from the folder they sit in, so no path inside
+   them needs editing.
+
+4. **Secrets.** Create `~/FilmCraft/Projects/_tools/.secrets/sync.env`.
+   Do **not** copy the Windows one wholesale — its paths and its clinic list are
+   wrong for this machine.
+
+   ```
+   SUPABASE_URL=https://qvxnjgboryymjotclvoz.supabase.co
+   SUPABASE_SERVICE_KEY=<ask Susab — never paste this into a chat or a commit>
+   FILMCRAFT_PROJECTS=/Users/<you>/FilmCraft/Projects
+   FILMCRAFT_DRIVE=/Users/<you>/Library/CloudStorage/GoogleDrive-freelance.orcristnepal@gmail.com/My Drive/FilmCraft-Library
+   GEMINI_API_KEY=<ask Susab>
+
+   # This machine builds folders for APL and nothing else.
+   FILMCRAFT_CLINICS=APL
+   ```
+
+5. **Make the launchers runnable**, once:
    ```
    chmod +x ~/FilmCraft/Projects/_tools/*.command
    ```
 
-5. **Register the background jobs:**
+6. **Register the background jobs:**
    ```
    ~/FilmCraft/Projects/_tools/install_tasks.command
    ```
-   This writes two launchd agents — `com.filmcraft.sync` hourly and
+   Writes two launchd agents — `com.filmcraft.sync` and
    `com.filmcraft.aiworker` at login — starts them, and records what it did in
    `_tools/tasks.status.txt`. Safe to run again.
 
    macOS may refuse the first double-click from Finder ("unidentified
    developer"). Right-click → Open, or run it from Terminal as above.
 
+### Claude on this Mac
+
+Run **Claude Code locally**, not a cloud session. A cloud session cannot reach
+`supabase.co` at all — its egress proxy refuses the host — so it cannot run the
+sync, upload media or query the database. Locally, Claude reaches Supabase, the
+archive, ffmpeg and the Google APIs directly.
+
+Two things to give it:
+
+- **The Supabase connector**, signed in with the freelance gmail. That account
+  owns the project, so the connector sees it.
+- **The clinic skills.** Four zips at `E:\FilmCraft\_skills-upload\` on the PC:
+  `apl-promo`, `pokhara-gastro-promo`, `kesar-medispa-promo`,
+  `gandaki-doctor-promo`. Upload them to your Claude account. Without
+  `apl-promo`, Claude does not know how an APL film is made — the formats, the
+  brand, the rules about pricing and doctor claims.
+
 ### Day to day
 
-| What you want | Double-click |
+| What you want | Run |
 |---|---|
 | Push images and review copies up now | `upload_images.command` |
 | Run the whole sync now | `run_sync.command` |
@@ -66,24 +120,20 @@ is not useful.
 Logs land next to them: `_tools/sync.log`, `_tools/ai_worker.log`,
 `_tools/launchd.log`.
 
-### Google Drive
-
-If Drive for desktop is installed and set to **Mirror**, the tools find the
-library by themselves — they look in `~/Library/CloudStorage/GoogleDrive-*/My
-Drive/FilmCraft-Library` and the older `~/Google Drive/...` locations. Nothing
-to configure. Without Drive, everything still works; finished files simply stay
-on this Mac until Drive appears.
-
 ### Checking it is alive
 
-Open **Settings** in the app. Each machine that has run the sync shows up with
-how long ago it reported, how many files are waiting and whether Drive is
-mirrored. If this Mac is not listed, the sync has never completed here — look
-at `_tools/sync.log`.
+Open **Settings** in the app. Every machine that has completed a sync appears
+with how long ago it reported, how many files are waiting and whether Drive is
+mirrored. If this Mac is not listed, the sync has never finished here — read
+`_tools/sync.log`.
 
 ### What this Mac will *not* do
 
-The poster art is drawn in **Google Flow**, which runs in Chrome on the studio
-PC. Image jobs queued from the app wait for a Flow run there; the worker on this
-Mac skips them on purpose rather than failing them. Clips (Veo) and voices
-(Gemini TTS) do run here if the Google AI Studio key is in `sync.env`.
+Poster art is drawn in **Google Flow**, which runs in Chrome on the studio PC.
+Image jobs queued from the app wait for a Flow run there; the worker here skips
+them on purpose rather than failing them. Clips (Veo) and voices (Gemini TTS) do
+run here if the Google AI Studio key is in `sync.env`.
+
+`_pc-tools` on the PC holds Windows builds of ffmpeg, whisper.cpp and the Flow
+MCP. `brew install ffmpeg` covers the one that matters; the rest have macOS
+equivalents if you need them.
