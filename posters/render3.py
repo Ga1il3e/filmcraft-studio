@@ -250,7 +250,7 @@ body{{font-family:'Mukta','MuktaL',sans-serif;color:{t['ink']};
    footer is immovable and the body yields: if a brief overruns even at the
    legibility floor, the body is clipped and the renderer says so, rather than
    quietly shipping a poster with no way to contact the clinic. */
-.fit{{transform-origin:top center;flex:0 1 auto;min-height:0}}
+.fit{{transform-origin:top center;flex:0 0 auto}}
 
 /* header */
 .head{{display:flex;align-items:flex-start;gap:20px;position:relative;z-index:3}}
@@ -482,7 +482,8 @@ def page(b, theme, t, size, base: Path):
    try {{ await document.fonts.ready; }} catch(e) {{}}
    await Promise.all([...document.images].map(i => i.decode ? i.decode().catch(()=>{{}}) : null).filter(Boolean));
    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-   const room=()=>page.clientHeight-foot.offsetHeight-{44 if not story else 46};
+   const others=()=>[...page.children].filter(c=>c!==fit&&c!==foot&&getComputedStyle(c).position!=='absolute').reduce((a,c)=>{{const cs=getComputedStyle(c);return a+c.offsetHeight+parseFloat(cs.marginTop||0)+parseFloat(cs.marginBottom||0)}},0);
+   const room=()=>page.clientHeight-foot.offsetHeight-others()-{44 if not story else 46};
    // Only ever shrink: scaling up overflows the width, because the page is a
    // fixed canvas. Slack at the bottom is taken up by the body's own spacing.
    // Scaling the whole page below about 0.9 makes it shrink toward the centre and
