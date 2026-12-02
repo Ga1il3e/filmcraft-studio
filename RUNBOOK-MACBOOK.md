@@ -33,6 +33,17 @@ and posters are lab staff. Never put a doctor in APL work.
 
 ---
 
+## Where things stand — 2 December 2026
+
+The database is live and holds all the work: 38 videos, 12 posters, every
+caption and every review copy. Susab has signed in. **You have not yet**, and
+this Mac is not set up — so everything in Part 0 is still ahead of you.
+
+Your email `aagatbhattarai4@gmail.com` is already invited as an admin. Nobody
+needs to do anything else before you start.
+
+---
+
 ## Part 0 — First time (about an afternoon)
 
 **1. Sign in to the app.** https://ga1il3e.github.io/filmcraft-studio/
@@ -123,8 +134,71 @@ query the database. Give it two things:
 - the **clinic skills** — four zips at `E:\FilmCraft\_skills-upload\` on the PC.
   You need `apl-promo` at minimum. Without it Claude does not know how an APL
   film is made: the formats, the brand, the rules about pricing and claims.
-
 ---
+
+## How the two of you stay in sync
+
+Nothing is shared live. Everything passes through the database, on a timer.
+Knowing where the handover points are is the difference between the system
+feeling instant and feeling broken.
+
+```
+  your machine                 the database                 their machine
+  -----------                  ------------                 -------------
+  Claude builds the film
+  into 04-final
+        |
+        |  next sync run  ----> videos / versions /
+        |                       deliverables / captions
+        |                              |
+        |  media_sync uploads  ----> thumbnail + 720p
+        |  the review copy           review copy
+        |                              |
+        |                              +----> appears in their app
+        |                                     within one sync cycle
+        |                                           |
+        |                                     they watch it and
+        |                                     approve, or send a
+        |                                     change request
+        |                                           |
+        |  <---- the row flips to changes_requested -+
+        |        (a trigger does this, not a person)
+        v
+  you see it in your app
+```
+
+**The clock is the sync interval.** Nothing crosses between you until a sync
+runs on the producing machine. If you want the other person to see something
+now, run the sync by hand rather than waiting.
+
+**What crosses, and what does not:**
+
+| Crosses between you | Stays on one machine |
+|---|---|
+| Every video and poster row, status, caption, hold | The project folders and the masters |
+| The 720p review copy and the thumbnail | `progress.json` |
+| Approvals, change requests, comments | Source footage, Flow output, build files |
+| Who synced last (Settings → Machines) | |
+
+So they can *watch and judge* anything you make, within a cycle. They cannot
+*open the project* unless the files reach them through Google Drive. That is
+the intended split: the database is shared, the archives are not.
+
+**Starting a video, either way:**
+
+- **In the app** (Videos → New video) — the row lands immediately and both of
+  you see it as a concept. The next sync on whichever machine holds that
+  clinic's archive builds the real folder and renames the row. Only one machine
+  builds it even if both are watching that clinic: the row is claimed first.
+- **By telling local Claude** — the folder is made at once on that machine, and
+  the next sync pushes the row up.
+
+Either is fine. The app route is better from a phone; the Claude route is
+better when you are already working.
+
+**A video cannot be approved while a hold is open.** That is enforced in the
+database, not in the app, so neither of you can click past it.
+
 
 ## Part 1 — What runs by itself
 

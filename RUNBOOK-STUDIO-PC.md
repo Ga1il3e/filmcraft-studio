@@ -30,20 +30,26 @@ them is a working habit, not a wall.
 
 ---
 
-## Part 0 — Once, before anything else
+## Where things stand — 2 December 2026
 
-Four things. Nothing below works properly until they are done.
+| | |
+|---|---|
+| ✅ | Database moved, verified row by row against the old project |
+| ✅ | All media re-homed — 78 files, 132 MB; nothing points at the old project |
+| ✅ | **You have signed in.** `susabhq@gmail.com`, admin. The invite trigger worked |
+| ✅ | Four admins invited: you, Aagat, freelance, `chhetribigyan100@gmail.com` |
+| ⬜ | **Service key not rolled** — the old one was pasted into a chat |
+| ⬜ | **Google Drive still not mirroring** — checked again today |
+| ⬜ | **Sync still running hourly, not every 15 minutes** |
+| ⬜ | Aagat has not signed in, and his Mac is not set up yet |
 
-**1. Sign in to the app.** https://ga1il3e.github.io/filmcraft-studio/
+Your last sync was 23:44 on 1 Dec; the PC was off overnight. It will catch up.
 
-Use **Create account**, not Sign in. The database moved to a new Supabase
-project on 1 Dec 2026 and accounts do not travel between projects. Same email
-(`susabhq@gmail.com`). You will get a confirmation email — click it. Your admin
-role is restored automatically from the invite list.
+---
 
-*Until someone does this, the app shows nothing to anyone.*
+## Part 0 — Three things still to do
 
-**2. Roll the Supabase service key.**
+**1. Roll the Supabase service key.**
 Dashboard → Project Settings → API keys → roll the `sb_secret_...` key.
 The old one was pasted into a chat, so treat it as burnt. Put the new value in:
 
@@ -54,7 +60,7 @@ E:\FilmCraft\Projects\_tools\.secrets\sync.env
 on the line `SUPABASE_SERVICE_KEY=`. Send the new key to the Mac by something
 private — not a chat window, not a commit.
 
-**3. Turn Google Drive back on.** Your sync log has been saying this for days:
+**2. Turn Google Drive back on.** Your sync log has been saying this for days:
 
 > *drive: skipped. The FilmCraft-Library folder is not reachable.*
 
@@ -63,7 +69,7 @@ the account that owns `FilmCraft-Library`. Two things depend on it: the Mac
 gets the APL files through Drive, and your nightly database backup currently
 has **no off-site copy at all**.
 
-**4. Fix the sync interval.** Right-click and **Run as administrator**:
+**3. Fix the sync interval.** Right-click and **Run as administrator**:
 
 ```
 E:\FilmCraft\Projects\_tools\install_tasks.cmd
@@ -75,8 +81,71 @@ E:\FilmCraft\Projects\_tools\install_tasks.cmd
 ```
 schtasks /Query /TN "FilmCraft sync"
 ```
-
 ---
+
+## How the two of you stay in sync
+
+Nothing is shared live. Everything passes through the database, on a timer.
+Knowing where the handover points are is the difference between the system
+feeling instant and feeling broken.
+
+```
+  your machine                 the database                 their machine
+  -----------                  ------------                 -------------
+  Claude builds the film
+  into 04-final
+        |
+        |  next sync run  ----> videos / versions /
+        |                       deliverables / captions
+        |                              |
+        |  media_sync uploads  ----> thumbnail + 720p
+        |  the review copy           review copy
+        |                              |
+        |                              +----> appears in their app
+        |                                     within one sync cycle
+        |                                           |
+        |                                     they watch it and
+        |                                     approve, or send a
+        |                                     change request
+        |                                           |
+        |  <---- the row flips to changes_requested -+
+        |        (a trigger does this, not a person)
+        v
+  you see it in your app
+```
+
+**The clock is the sync interval.** Nothing crosses between you until a sync
+runs on the producing machine. If you want the other person to see something
+now, run the sync by hand rather than waiting.
+
+**What crosses, and what does not:**
+
+| Crosses between you | Stays on one machine |
+|---|---|
+| Every video and poster row, status, caption, hold | The project folders and the masters |
+| The 720p review copy and the thumbnail | `progress.json` |
+| Approvals, change requests, comments | Source footage, Flow output, build files |
+| Who synced last (Settings → Machines) | |
+
+So they can *watch and judge* anything you make, within a cycle. They cannot
+*open the project* unless the files reach them through Google Drive. That is
+the intended split: the database is shared, the archives are not.
+
+**Starting a video, either way:**
+
+- **In the app** (Videos → New video) — the row lands immediately and both of
+  you see it as a concept. The next sync on whichever machine holds that
+  clinic's archive builds the real folder and renames the row. Only one machine
+  builds it even if both are watching that clinic: the row is claimed first.
+- **By telling local Claude** — the folder is made at once on that machine, and
+  the next sync pushes the row up.
+
+Either is fine. The app route is better from a phone; the Claude route is
+better when you are already working.
+
+**A video cannot be approved while a hold is open.** That is enforced in the
+database, not in the app, so neither of you can click past it.
+
 
 ## Part 1 — What runs by itself
 
