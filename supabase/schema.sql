@@ -300,7 +300,15 @@ begin
 end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function private.claim_invite();
 
-insert into public.invites(email, role) values ('susabhq@gmail.com','admin');
+-- Who can get in. The first person to sign up with one of these addresses gets
+-- their member row and this role automatically (claim_invite, above). Check
+-- this list before running the file: it decides who has access to a rebuild.
+insert into public.invites(email, role) values
+  ('susabhq@gmail.com','admin'),
+  ('aagatbhattarai4@gmail.com','admin'),
+  ('freelance.orcristnepal@gmail.com','admin'),
+  ('chhetribigyan100@gmail.com','admin')
+on conflict (email) do nothing;
 
 -- ============ 20261129123504  ingest_manifest ============
 
