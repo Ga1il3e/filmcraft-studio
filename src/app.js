@@ -651,7 +651,14 @@ function Lightbox({ p, me, onClose, onChanged }) {
     <div class="row"><h3 class="sp" style="margin:0">${p.headline || p.topic}</h3><button class="btn sm" onClick=${onClose} aria-label="Close">✕</button></div>
     <p class="meta">${CLIENT_NAME[p.client_id]} · ${fmtDate(p.post_date)} ${bs(p.post_date)} · ${TYPE_LABEL[p.poster_type] || p.poster_type || ''}</p>
     <div class="row" style="margin:8px 0 14px"><${St} s=${p.status}/><span class="sp"></span><div class="tabs" style="margin:0"><button class=${size === 'feed' ? 'on' : ''} onClick=${() => setSize('feed')}>Feed 4:5</button><button class=${size === 'story' ? 'on' : ''} onClick=${() => setSize('story')}>Story 9:16</button></div></div>
-    ${id && html`<p class="meta"><a href=${'https://drive.google.com/file/d/' + id + '/view'} target="_blank" rel="noopener">Open this size in Drive</a></p>`}
+    ${/* The picture above is the Storage copy (p.feed_url/story_url), which the
+         render run refreshes every time. The Drive file keeps whatever was
+         uploaded first, so linking the Drive id here showed an older poster
+         than the one on screen. Open what is actually displayed, and fall
+         back to Drive only when nothing has been uploaded to Storage yet. */''}
+    ${(url || id) && html`<p class="meta"><a href=${url || ('https://drive.google.com/file/d/' + id + '/view')} target="_blank" rel="noopener"
+       title=${url ? 'Opens the image shown here, full size' : "Not uploaded here yet - opens in Drive, which needs the clinic's Google account"}
+      >${url ? 'Open this size full size' : 'Open this size in Drive'}</a>${url && id ? html` · <a href=${'https://drive.google.com/file/d/' + id + '/view'} target="_blank" rel="noopener" title="The archive copy in the Drive library; it can be older than the poster shown here">Drive archive</a>` : ''}</p>`}
     ${p.checks && html`<div class="card" style="padding:10px 14px;margin:8px 0;background:rgba(255,214,120,.35)"><b style="font-size:14px">Check before posting</b>${p.checks.split('\n').filter(Boolean).map(c => html`<div style="font-size:14px">• ${c}</div>`)}</div>`}
     ${edit ? html`<label>Headline</label><input value=${edit.headline || ''} onInput=${e => setEdit({ ...edit, headline: e.target.value })}/>
       <label>Facebook</label><textarea style="min-height:120px" value=${edit.caption_facebook || ''} onInput=${e => setEdit({ ...edit, caption_facebook: e.target.value })}></textarea>
