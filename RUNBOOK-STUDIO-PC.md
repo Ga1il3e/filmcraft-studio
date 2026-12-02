@@ -39,7 +39,7 @@ them is a working habit, not a wall.
 | ✅ | **You have signed in.** `susabhq@gmail.com`, admin. The invite trigger worked |
 | ✅ | Four admins invited: you, Aagat, freelance, `chhetribigyan100@gmail.com` |
 | ⬜ | **Service key not rolled** — the old one was pasted into a chat |
-| ⬜ | **Google Drive still not mirroring** — checked again today |
+| ⬜ | **The `FilmCraft-Library` folder is in the Drive trash** — Mirror is on and correct; the folder simply is not there to mirror |
 | ⬜ | **Sync still running hourly, not every 15 minutes** |
 | ⬜ | Aagat has not signed in, and his Mac is not set up yet |
 
@@ -60,14 +60,27 @@ E:\FilmCraft\Projects\_tools\.secrets\sync.env
 on the line `SUPABASE_SERVICE_KEY=`. Send the new key to the Mac by something
 private — not a chat window, not a commit.
 
-**2. Turn Google Drive back on.** Your sync log has been saying this for days:
+**2. Restore `FilmCraft-Library` from the Drive trash.**
 
-> *drive: skipped. The FilmCraft-Library folder is not reachable.*
+Mirror is switched on correctly — that was never the problem. The folder the
+tools look for is **in the trash**, so there is nothing for Drive to mirror and
+`find_drive()` returns nothing:
 
-Google Drive for desktop → Preferences → **Mirror**, not Stream → signed in as
-the account that owns `FilmCraft-Library`. Two things depend on it: the Mac
-gets the APL files through Drive, and your nightly database backup currently
-has **no off-site copy at all**.
+> https://drive.google.com/drive/folders/1S1MtGeV8QskBTyhP8vXxY9nUj3T8CdM4
+
+Signed in as **susabhq@gmail.com** (it is owned by that account, so only it can
+restore): drive.google.com → **Trash** → `FilmCraft-Library` → right-click →
+**Restore**. The whole tree went in together — the four clinic folders, their
+`Posters` and `Videos` subfolders and the poster PNGs — and restoring the top
+folder brings the lot back.
+
+It was trashed on 29 November. **Google empties the trash 30 days after that,
+so it disappears for good around 29 December.** Worth doing today rather than
+remembering later. While you are in there, check whether anything else went in
+the same clear-out.
+
+Then run `_tools\run_sync.cmd` once. The line that has been saying
+*"drive: skipped"* should stop.
 
 **3. Fix the sync interval.** Right-click and **Run as administrator**:
 

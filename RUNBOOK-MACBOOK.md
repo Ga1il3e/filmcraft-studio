@@ -42,6 +42,10 @@ this Mac is not set up — so everything in Part 0 is still ahead of you.
 Your email `aagatbhattarai4@gmail.com` is already invited as an admin. Nobody
 needs to do anything else before you start.
 
+**One thing is blocking step 4.** The `FilmCraft-Library` folder in Google
+Drive is in the trash, so there is nothing to sync down to this Mac yet. Susab
+has to restore it from his Drive trash first — he owns it, so only he can.
+
 ---
 
 ## Part 0 — First time (about an afternoon)
