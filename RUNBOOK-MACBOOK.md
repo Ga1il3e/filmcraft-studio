@@ -37,10 +37,24 @@ and posters are lab staff. Never put a doctor in APL work.
 
 **1. Sign in to the app.** https://ga1il3e.github.io/filmcraft-studio/
 
-Use **Create account**, not Sign in — the database moved to a new Supabase
-project on 1 Dec 2026 and accounts do not move between projects. Use the email
-you were invited on. Click the confirmation email. Your role is restored
-automatically.
+Use **Create account**, not Sign in. The database moved to a new Supabase
+project on 1 Dec 2026, and user accounts are the one thing that cannot be
+copied across — the new project began with no users at all, so your old login
+does not exist there. Pressing Sign in will say "invalid credentials", which
+looks like a broken app but only means the account was never made.
+
+Creating it: your email, a new password (it need not match the old one), then
+click the confirmation email. A trigger reads the invite list and gives you the
+admin role automatically — nobody has to grant you anything.
+
+**Use the email you were invited on.** The invited addresses are
+`susabhq@gmail.com`, `aagatbhattarai4@gmail.com` and
+`freelance.orcristnepal@gmail.com`. Sign up with anything else and you get a
+valid account with no member row: the app opens completely empty and looks
+broken when it is only unrecognised. If that happens, add the address to
+`invites` and sign up again.
+
+After this once, it is ordinary Sign in forever.
 
 You can review and approve from here with nothing installed. Everything below
 is only needed because this Mac also *produces*.
