@@ -271,12 +271,68 @@ def rehome(db, projects: Path, assets: Path, drive):
     return n
 
 
+def refresh_drive_posters(db, drive: Path, posters=None):
+    r"""Push a re-rendered poster back into the Drive library.
+
+    Everything else here copies Drive -> Storage. Nothing went the other way,
+    so a poster that was re-rendered kept its FIRST render in Drive for good:
+    the app showed the new one (it reads feed_url) while "Open this size in
+    Drive" opened the old one. The APL Lp(a) poster was a v3 page on screen and
+    the original dark-card render in the library.
+
+    The file is rewritten IN PLACE. Drive for desktop then updates the existing
+    file, so its Drive id - which posters.feed_drive_file_id and every link
+    already point at - stays the same. Deleting and re-creating it would mint a
+    new id and break those links instead.
+
+    Only files that are already in the library are refreshed. A missing one is
+    reported, not created: a new file would get an id the row does not know.
+    Size is compared with a HEAD first, so a run where nothing changed costs
+    one cheap request per poster and downloads nothing.
+    """
+    changed = missing = 0
+    if posters is None:
+        try:
+            posters = req(f"{db.url}/rest/v1/posters?select=id,client_id,feed_file_name,"
+                          f"story_file_name,feed_url,story_url", headers=db.h) or []
+        except RuntimeError as e:
+            print(" ", e); return 0
+    for p in posters:
+        for size in ("feed", "story"):
+            url, name = p.get(f"{size}_url"), p.get(f"{size}_file_name")
+            if not url or not name: continue
+            dest = drive / p["client_id"] / "Posters" / name
+            if not dest.is_file():
+                missing += 1
+                print(f"  not in the library yet, left alone: {p['client_id']}/{name}")
+                continue
+            try:
+                head = urllib.request.Request(url, method="HEAD")
+                with urllib.request.urlopen(head, timeout=60) as r:
+                    remote = int(r.headers.get("content-length") or 0)
+                if remote and remote == dest.stat().st_size: continue
+                with urllib.request.urlopen(url, timeout=180) as r:
+                    body = r.read()
+                if not body or body[:8] != b"\x89PNG\r\n\x1a\n":
+                    print(f"  not a PNG, left alone: {name}"); continue
+                with open(dest, "wb") as fh:      # in place: keeps the Drive id
+                    fh.write(body)
+                changed += 1
+                print(f"refreshed in Drive: {p['client_id']}/{name}")
+            except Exception as e:
+                print(f"  could not refresh {name}: {type(e).__name__}: {e}")
+    if missing: print(f"  {missing} poster file(s) not in the library to refresh")
+    return changed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--thumbs", action="store_true", help="make missing video thumbnails with ffmpeg first")
     ap.add_argument("--previews", action="store_true",
                     help="also make 720p review copies so the app can play them without Drive")
     ap.add_argument("--max-preview-mb", type=int, default=28)
+    ap.add_argument("--no-drive-refresh", action="store_true",
+                    help="do not push re-rendered posters back into the Drive library")
     ap.add_argument("--no-rehome", action="store_true",
                     help="skip the check for media still pointing at a previous Supabase project")
     a = ap.parse_args()
@@ -373,6 +429,14 @@ def main():
                 print(f"poster {pid[:8]} {size} (from Drive)")
             except Exception as e:
                 print(f"  skipped {f.name}: {type(e).__name__}: {e}")
+
+    # ...and the same posters the other way: a re-render only reaches Storage,
+    # so without this the library keeps whatever was uploaded first.
+    if mounted and not a.no_drive_refresh:
+        try:
+            refresh_drive_posters(db, drive)
+        except Exception as e:
+            print(f"  Drive library not refreshed: {type(e).__name__}: {e}")
 
     try:
         n += drain_inbox(db, fcenv.host())
